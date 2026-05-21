@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Models — Metallic.V1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+.models-hero { padding:120px 0 80px; position:relative; overflow:hidden; background:radial-gradient(ellipse 100% 60% at 50% -10%,#061812,var(--bg)); border-bottom:1px solid var(--border); }
+.filter-strip { display:flex; gap:8px; margin-bottom:28px; flex-wrap:wrap; }
+.filter-btn { font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.1em; padding:7px 14px; border-radius:999px; border:1px solid var(--border-2); background:var(--surface); color:var(--text-dim); cursor:pointer; transition:all .12s; }
+.filter-btn:hover { color:var(--text); border-color:var(--border-hi); }
+.filter-btn.on { color:var(--em-bright); background:var(--em-veil); border-color:rgba(52,211,153,.4); }
+.models-table { border:1px solid var(--border); border-radius:var(--r-xl); overflow:hidden; background:var(--surface); }
+.model-row { display:grid; grid-template-columns:1.6fr .8fr .8fr .8fr .8fr 80px; padding:16px 24px; border-top:1px solid var(--border); align-items:center; font-size:14px; transition:background .12s; }
+.model-row.head { border-top:none; background:var(--bg-1); padding:12px 24px; }
+.model-row:not(.head):hover { background:var(--surface-2); }
+.model-row .head { font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.12em; color:var(--text-mute); }
+.m-name b { font-weight:500; color:var(--text); }
+.m-name small { display:block; font-family:var(--mono); font-size:11px; color:var(--text-mute); margin-top:3px; }
+.m-val { font-family:var(--mono); font-size:12px; color:var(--text-dim); }
+.m-badge { display:inline-flex; font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.08em; padding:3px 8px; border-radius:4px; }
+.m-badge.native  { color:var(--em-bright); background:var(--em-veil); border:1px solid rgba(52,211,153,.2); }
+.m-badge.routed  { color:#60a5fa; background:rgba(96,165,250,.08); border:1px solid rgba(96,165,250,.2); }
+.m-badge.byok    { color:#fbbf24; background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.2); }
+.m-badge.fast    { color:#f87171; background:rgba(248,113,113,.08); border:1px solid rgba(248,113,113,.2); }
+.byok-box { background:linear-gradient(150deg,#081a12,#04090f); border:1px solid rgba(52,211,153,.25); border-radius:var(--r-xl); padding:56px; position:relative; overflow:hidden; }
+.byok-box::before { content:""; position:absolute; top:-1px; left:15%; right:15%; height:1px; background:linear-gradient(90deg,transparent,var(--em-bright),transparent); }
+.provider-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:36px; }
+.provider-card { background:var(--surface-2); border:1px solid var(--border-2); border-radius:var(--r-lg); padding:20px; display:flex; flex-direction:column; gap:8px; transition:all .15s; cursor:pointer; }
+.provider-card:hover { border-color:rgba(52,211,153,.3); background:var(--em-veil); }
+.provider-card .pname { font-size:14px; font-weight:600; color:var(--text); }
+.provider-card .pcount { font-family:var(--mono); font-size:11px; color:var(--text-mute); }
+.provider-card .pstatus { display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:10px; color:var(--em-bright); }
+@media(max-width:900px) { .model-row { grid-template-columns:1.4fr .8fr .8fr 80px; } .model-row>:nth-child(4),.model-row>:nth-child(5) { display:none; } .provider-grid { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const ALL_MODELS = [
+  // ── NATIVE ──
+  { name:"Metallic Core",        note:"in-house · cognitive lattice",        ctx:"1M",    lat:"142ms", speed:"2,418 t/s", route:"native", cat:"native"   },
+  // ── ANTHROPIC ──
+  { name:"Claude Opus 4.5",      note:"anthropic · frontier flagship",        ctx:"200K",  lat:"180ms", speed:"780 t/s",   route:"routed", cat:"language"  },
+  { name:"Claude Sonnet 4",      note:"anthropic · balanced performance",     ctx:"200K",  lat:"120ms", speed:"1,100 t/s", route:"routed", cat:"language"  },
+  { name:"Claude Haiku 4",       note:"anthropic · instant response",         ctx:"200K",  lat:"52ms",  speed:"3,600 t/s", route:"routed", cat:"language"  },
+  { name:"Claude 3.5 Sonnet",    note:"anthropic · stable workhorse",         ctx:"200K",  lat:"130ms", speed:"1,020 t/s", route:"byok",   cat:"language"  },
+  // ── OPENAI ──
+  { name:"GPT-5 Turbo",          note:"openai · flagship reasoning",          ctx:"512K",  lat:"160ms", speed:"900 t/s",   route:"byok",   cat:"language"  },
+  { name:"GPT-4.1",              note:"openai · full-power",                  ctx:"256K",  lat:"175ms", speed:"820 t/s",   route:"byok",   cat:"language"  },
+  { name:"GPT-4.1 Mini",         note:"openai · fast lane",                   ctx:"128K",  lat:"55ms",  speed:"3,200 t/s", route:"fast",   cat:"language"  },
+  { name:"GPT-4o",               note:"openai · multimodal",                  ctx:"128K",  lat:"145ms", speed:"950 t/s",   route:"byok",   cat:"language"  },
+  { name:"GPT-4o Mini",          note:"openai · efficient multimodal",        ctx:"128K",  lat:"60ms",  speed:"2,900 t/s", route:"byok",   cat:"language"  },
+  { name:"o3",                   note:"openai · deep reasoning",              ctx:"200K",  lat:"8.2s",  speed:"—",         route:"byok",   cat:"language"  },
+  { name:"o4 Mini",              note:"openai · fast reasoning",              ctx:"128K",  lat:"3.1s",  speed:"—",         route:"byok",   cat:"language"  },
+  // ── GOOGLE ──
+  { name:"Gemini 3 Pro",         note:"google · multimodal flagship",         ctx:"2M",    lat:"210ms", speed:"600 t/s",   route:"byok",   cat:"language"  },
+  { name:"Gemini 3 Flash",       note:"google · ultra-fast",                  ctx:"1M",    lat:"48ms",  speed:"4,100 t/s", route:"fast",   cat:"language"  },
+  { name:"Gemini 2.5 Pro",       note:"google · deep reasoning",              ctx:"1M",    lat:"230ms", speed:"540 t/s",   route:"byok",   cat:"language"  },
+  { name:"Gemini 2.5 Flash",     note:"google · balanced",                    ctx:"1M",    lat:"65ms",  speed:"3,400 t/s", route:"byok",   cat:"language"  },
+  // ── META ──
+  { name:"Llama 4 405B",         note:"meta · frontier open-weight",          ctx:"256K",  lat:"220ms", speed:"480 t/s",   route:"byok",   cat:"language"  },
+  { name:"Llama 4 Scout",        note:"meta · MoE efficient",                 ctx:"512K",  lat:"60ms",  speed:"2,800 t/s", route:"fast",   cat:"language"  },
+  { name:"Llama 4 Maverick",     note:"meta · balanced MoE",                  ctx:"256K",  lat:"95ms",  speed:"1,800 t/s", route:"byok",   cat:"language"  },
+  { name:"Llama 3.3 70B",        note:"meta · proven workhorse",              ctx:"128K",  lat:"80ms",  speed:"2,100 t/s", route:"byok",   cat:"language"  },
+  // ── DEEPSEEK ──
+  { name:"DeepSeek R2",          note:"deepseek · frontier reasoning",        ctx:"128K",  lat:"4.4s",  speed:"—",         route:"byok",   cat:"language"  },
+  { name:"DeepSeek V3",          note:"deepseek · dense generalist",          ctx:"128K",  lat:"140ms", speed:"1,050 t/s", route:"byok",   cat:"language"  },
+  // ── SPEED OPTIMISED ──
+  { name:"Cerebras Inference",   note:"cerebras · ultra-low-latency wafer",   ctx:"128K",  lat:"38ms",  speed:"5,200 t/s", route:"fast",   cat:"language"  },
+  { name:"Groq Lightning",       note:"groq · LPU tool-use specialist",       ctx:"128K",  lat:"44ms",  speed:"4,800 t/s", route:"fast",   cat:"language"  },
+  // ── MISTRAL ──
+  { name:"Mistral Large 2",      note:"mistral · EU-hosted flagship",         ctx:"128K",  lat:"140ms", speed:"900 t/s",   route:"byok",   cat:"language"  },
+  { name:"Mistral Small 3",      note:"mistral · efficient EU",               ctx:"128K",  lat:"75ms",  speed:"2,400 t/s", route:"byok",   cat:"language"  },
+  { name:"Codestral",            note:"mistral · code specialist",            ctx:"256K",  lat:"90ms",  speed:"2,000 t/s", route:"byok",   cat:"code"      },
+  // ── OTHER LANGUAGE ──
+  { name:"Qwen 2.5 72B",         note:"alibaba · multilingual",               ctx:"128K",  lat:"110ms", speed:"1,400 t/s", route:"byok",   cat:"language"  },
+  { name:"Command R+",           note:"cohere · retrieval-optimised",         ctx:"128K",  lat:"130ms", speed:"1,100 t/s", route:"byok",   cat:"language"  },
+  { name:"Perplexity Sonar",     note:"perplexity · web-grounded",            ctx:"128K",  lat:"160ms", speed:"880 t/s",   route:"byok",   cat:"language"  },
+  // ── CODE ──
+  { name:"DeepSeek Coder V3",    note:"deepseek · code specialist",           ctx:"128K",  lat:"125ms", speed:"1,200 t/s", route:"byok",   cat:"code"      },
+  { name:"StarCoder 3 34B",      note:"bigcode · open-weight",                ctx:"16K",   lat:"95ms",  speed:"1,600 t/s", route:"byok",   cat:"code"      },
+  // ── IMAGE ──
+  { name:"FLUX.1 Pro",           note:"black forest · photorealistic",        ctx:"—",     lat:"3.2s",  speed:"—",         route:"routed", cat:"image"     },
+  { name:"FLUX.1 Dev",           note:"black forest · open-weight",           ctx:"—",     lat:"4.8s",  speed:"—",         route:"byok",   cat:"image"     },
+  { name:"Stable Diffusion 4",   note:"stability · open-weight diffusion",    ctx:"—",     lat:"4.1s",  speed:"—",         route:"byok",   cat:"image"     },
+  { name:"DALL-E 4",             note:"openai · instruction-following",       ctx:"—",     lat:"5.2s",  speed:"—",         route:"byok",   cat:"image"     },
+  { name:"Ideogram 2.0",         note:"ideogram · text-in-image",             ctx:"—",     lat:"6.1s",  speed:"—",         route:"byok",   cat:"image"     },
+  // ── AUDIO ──
+  { name:"Whisper Large v3",     note:"openai · transcription",               ctx:"—",     lat:"1.1s",  speed:"—",         route:"routed", cat:"audio"     },
+  { name:"ElevenLabs Turbo v2",  note:"elevenlabs · ultra-realistic TTS",     ctx:"—",     lat:"0.8s",  speed:"—",         route:"byok",   cat:"audio"     },
+  { name:"Deepgram Nova 3",      note:"deepgram · real-time STT",             ctx:"—",     lat:"0.3s",  speed:"—",         route:"byok",   cat:"audio"     },
+  // ── EMBEDDING ──
+  { name:"text-embedding-3-large",note:"openai · semantic embeddings",        ctx:"8K",    lat:"22ms",  speed:"—",         route:"byok",   cat:"embedding" },
+  { name:"Voyage 3 Large",       note:"voyage · long-doc embeddings",         ctx:"32K",   lat:"18ms",  speed:"—",         route:"byok",   cat:"embedding" },
+];
+
+const PROVIDERS = [
+  { name:"Anthropic",   count:"5 models",  status:"connected" },
+  { name:"OpenAI",      count:"8 models",  status:"connected" },
+  { name:"Google",      count:"4 models",  status:"connected" },
+  { name:"Meta",        count:"4 models",  status:"connected" },
+  { name:"DeepSeek",    count:"3 models",  status:"connected" },
+  { name:"Cerebras",    count:"1 model",   status:"connected" },
+  { name:"Groq",        count:"1 model",   status:"connected" },
+  { name:"Mistral",     count:"3 models",  status:"connected" },
+  { name:"Black Forest",count:"2 models",  status:"connected" },
+  { name:"Stability",   count:"1 model",   status:"byok"      },
+  { name:"ElevenLabs",  count:"1 model",   status:"byok"      },
+  { name:"Voyage",      count:"1 model",   status:"byok"      },
+];
+
+function ModelsPage() {
+  const [filter, setFilter] = useState("all");
+  const filters = ["all","native","language","code","image","audio","embedding"];
+  const visible = filter === "all" ? ALL_MODELS : ALL_MODELS.filter(m=>m.cat===filter);
+
+  return (
+    <>
+      <TopNav active="models.html"/>
+      <div className="page">
+        <div className="models-hero">
+          <NeuralCanvas/>
+          <div className="shell hero-content">
+            <div className="line-label">// MODEL MATRIX</div>
+            <h1 className="grad-head" style={{fontSize:"clamp(48px,7vw,96px)",marginBottom:20}}>42 models.<br/>One shell.</h1>
+            <p style={{fontSize:"clamp(16px,1.4vw,20px)",color:"var(--text-dim)",maxWidth:580,lineHeight:1.6,marginBottom:40}}>
+              Use our managed inference, plug in your own keys, or self-host. The cognitive
+              shell stays identical — only the mind underneath changes.
+            </p>
+            <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+              <a href="pricing.html" className="btn btn-em btn-lg">Get access <I.arrow/></a>
+              <a href="developers.html" className="btn btn-outline btn-lg">BYOK docs <I.ext/></a>
+            </div>
+          </div>
+        </div>
+
+        <section style={{padding:"72px 0"}}>
+          <div className="shell">
+            <div className="filter-strip">
+              {filters.map(f=>(
+                <button key={f} className={"filter-btn"+(filter===f?" on":"")} onClick={()=>setFilter(f)}>
+                  {f === "all" ? "All models" : f.charAt(0).toUpperCase()+f.slice(1)}
+                </button>
+              ))}
+              <span style={{marginLeft:"auto",fontFamily:"var(--mono)",fontSize:11,color:"var(--text-mute)",alignSelf:"center"}}>
+                {visible.length} / {ALL_MODELS.length} models
+              </span>
+            </div>
+
+            <div className="models-table">
+              <div className="model-row head">
+                <div className="head">Model</div>
+                <div className="head">Context</div>
+                <div className="head">Latency</div>
+                <div className="head">Speed</div>
+                <div className="head">Routing</div>
+                <div></div>
+              </div>
+              {visible.map((m,i)=>(
+                <div key={i} className="model-row">
+                  <div className="m-name"><b>{m.name}</b><small>{m.note}</small></div>
+                  <div className="m-val">{m.ctx}</div>
+                  <div className="m-val">{m.lat}</div>
+                  <div className="m-val">{m.speed}</div>
+                  <div><span className={"m-badge "+m.route}>{m.route}</span></div>
+                  <div style={{textAlign:"right"}}><button className="tiny-btn">Select</button></div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section style={{padding:"0 0 80px"}}>
+          <div className="shell">
+            <div className="byok-box">
+              <div className="line-label">// BRING YOUR OWN KEYS</div>
+              <h2 className="grad-head" style={{marginBottom:16}}>Your keys.<br/>Our shell.</h2>
+              <p style={{fontSize:17,color:"var(--text-dim)",maxWidth:560,lineHeight:1.65}}>
+                Connect any provider in under 60 seconds. Metallic.V1 routes your traffic through their API
+                directly — we never see your keys, we never store your prompts.
+              </p>
+              <div className="provider-grid">
+                {PROVIDERS.map(p=>(
+                  <div key={p.name} className="provider-card">
+                    <div className="pname">{p.name}</div>
+                    <div className="pcount">{p.count}</div>
+                    <span className="pstatus"><span className="live-dot"/>{p.status === "connected" ? "Ready" : "BYOK only"}</span>
+                  </div>
+                ))}
+              </div>
+              <div style={{marginTop:32}}>
+                <a href="developers.html" className="btn btn-em">View BYOK guide <I.arrow/></a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <SiteFooter/>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<ModelsPage/>);
+</script>
+</body>
+</html>

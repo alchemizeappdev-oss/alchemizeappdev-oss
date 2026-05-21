@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>IDE Integration — Metallic.V1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+.ide-layout { display:grid; grid-template-columns:230px 1fr; height:calc(100vh - var(--nav-h)); margin-top:var(--nav-h); overflow:hidden; }
+.ide-content { overflow-y:auto; background:var(--bg-1); padding:28px; display:flex; flex-direction:column; gap:24px; }
+.install-card {
+  background:linear-gradient(150deg,#081a12,#04090f,#080e18);
+  border:1px solid rgba(52,211,153,.28); border-radius:var(--r-2xl);
+  padding:48px 56px; position:relative; overflow:hidden;
+}
+.install-card::before {
+  content:""; position:absolute; top:-1px; left:10%; right:10%; height:1px;
+  background:linear-gradient(90deg,transparent,var(--em-bright),transparent);
+}
+.install-card::after {
+  content:""; position:absolute; right:-80px; top:-80px;
+  width:320px; height:320px; border-radius:50%;
+  background:radial-gradient(ellipse,rgba(16,185,129,.10),transparent 70%);
+}
+.install-inner { position:relative; z-index:1; }
+.cmd-box {
+  display:flex; align-items:center; gap:14px;
+  background:rgba(0,0,0,.4); border:1px solid rgba(52,211,153,.25);
+  border-radius:var(--r-lg); padding:16px 22px; margin:24px 0;
+  font-family:var(--mono); font-size:14px; color:var(--em-bright);
+}
+.cmd-box::before { content:"$"; color:var(--text-mute); flex-shrink:0; }
+.copy-btn {
+  margin-left:auto; background:var(--em-veil); border:1px solid rgba(52,211,153,.3);
+  color:var(--em-bright); font-family:var(--mono); font-size:11px; padding:6px 12px;
+  border-radius:6px; cursor:pointer; transition:all .12s; flex-shrink:0;
+}
+.copy-btn:hover { background:rgba(52,211,153,.15); }
+.connectors-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+.ide-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg);
+  padding:24px; display:flex; flex-direction:column; gap:14px;
+  transition:all .15s; cursor:pointer; position:relative; overflow:hidden;
+}
+.ide-card:hover { border-color:rgba(52,211,153,.3); transform:translateY(-2px); box-shadow:0 16px 48px -16px rgba(16,185,129,.12); }
+.ide-card::after { content:""; position:absolute; inset:0; border-radius:var(--r-lg); background:radial-gradient(ellipse at 0 0,rgba(16,185,129,.06),transparent 60%); opacity:0; transition:opacity .3s; }
+.ide-card:hover::after { opacity:1; }
+.ide-logo { width:48px; height:48px; border-radius:12px; background:linear-gradient(145deg,#1e2830,#0e1620); border:1px solid var(--border-2); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:14px; font-weight:700; color:var(--text); }
+.ide-name { font-size:16px; font-weight:600; color:var(--text); }
+.ide-sub { font-family:var(--mono); font-size:11px; color:var(--text-mute); }
+.ide-feats { display:flex; flex-direction:column; gap:6px; }
+.ide-feat { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-dim); }
+.ide-feat .ck { color:var(--em-bright); flex-shrink:0; }
+.step-list { display:flex; flex-direction:column; gap:0; }
+.step-item { display:grid; grid-template-columns:48px 1fr; gap:20px; }
+.step-num { display:flex; flex-direction:column; align-items:center; gap:0; }
+.step-circle { width:36px; height:36px; border-radius:50%; background:var(--em-veil); border:1px solid rgba(52,211,153,.3); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:12px; font-weight:600; color:var(--em-bright); flex-shrink:0; }
+.step-line { flex:1; width:1px; background:linear-gradient(180deg,rgba(52,211,153,.3),rgba(52,211,153,.05)); min-height:32px; margin:4px auto 0; }
+.step-item:last-child .step-line { display:none; }
+.step-body { padding-bottom:32px; }
+.step-body h4 { font-size:15px; font-weight:600; color:var(--text); margin:6px 0 8px; }
+.step-body p { font-size:13px; color:var(--text-dim); line-height:1.6; }
+.shortcut-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.shortcut-item { background:var(--surface-2); border:1px solid var(--border-2); border-radius:var(--r-md); padding:14px 16px; }
+.shortcut-item kbd { font-family:var(--mono); font-size:13px; color:var(--em-bright); background:var(--em-veil); border:1px solid rgba(52,211,153,.25); border-radius:5px; padding:3px 8px; }
+.shortcut-item p { font-size:12px; color:var(--text-mute); margin-top:6px; }
+@media(max-width:1100px) { .connectors-grid{grid-template-columns:1fr 1fr} }
+@media(max-width:768px)  { .ide-layout{grid-template-columns:1fr} .connectors-grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const IDES = [
+  { abbr:"VS",  name:"VS Code",    sub:"Extension · v0.9.2",    status:"live", feats:["Inline completions","Chat in editor","Codebase context","Agent commands"] },
+  { abbr:"CR",  name:"Cursor",     sub:"Native bridge · v2.1",  status:"live", feats:["Deep cursor integration","Shadow workspace","Multi-file edits","Memory sync"] },
+  { abbr:"ZD",  name:"Zed",        sub:"Agent protocol · v0.6", status:"live", feats:["Slash commands","Inline diff","Context sharing","Instant completions"] },
+  { abbr:"NV",  name:"Neovim",     sub:"metallic.nvim · v0.4",  status:"live", feats:["Lua plugin","Virtual text","Float windows","Treesitter context"] },
+  { abbr:"JB",  name:"JetBrains",  sub:"Plugin · IDEA/PyCharm", status:"live", feats:["All JetBrains IDEs","Intention actions","Refactor with V1","Memory bridge"] },
+  { abbr:"XC",  name:"Xcode",      sub:"Source extension · beta",status:"beta", feats:["Swift/ObjC support","Inline suggestions","Menu commands","Beta access"] },
+];
+
+const STEPS = [
+  { title:"Run the installer", body:"One command detects your editors automatically and links ~/.metallic. Works on macOS, Linux, and WSL." },
+  { title:"Authenticate",      body:"Paste your API key when prompted — or run mv1 login and we'll open the auth flow in your browser." },
+  { title:"Open any editor",   body:"Restart your IDE after install. The Metallic.V1 panel appears in the sidebar automatically." },
+  { title:"Start building",    body:"Hit ⌘⇧M to invoke V1 from anywhere in the editor. Full codebase context, all six modes, persistent memory." },
+];
+
+const SHORTCUTS = [
+  { keys:"⌘⇧M",  desc:"Open V1 panel from anywhere" },
+  { keys:"⌘K V1",desc:"Inline refactor with V1" },
+  { keys:"⌘⇧A",  desc:"Ask about selected code" },
+  { keys:"/mode", desc:"Switch mode from chat" },
+  { keys:"⌘⇧D",  desc:"Generate docs for selection" },
+  { keys:"⌘⇧T",  desc:"Write tests for selection" },
+];
+
+function IdePage() {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard?.writeText("curl -fsSL https://metallicv1.com/install | sh");
+    setCopied(true);
+    setTimeout(()=>setCopied(false), 2000);
+  };
+
+  return (
+    <>
+      <TopNav active="ide.html"/>
+      <div className="ide-layout">
+        <AppSidebar active="ide.html"/>
+        <div className="ide-content">
+
+          {/* Install card */}
+          <div className="install-card">
+            <div className="install-inner">
+              <div className="line-label" style={{justifyContent:"flex-start",margin:"0 0 16px"}}>// ONE INSTALL · ALL EDITORS</div>
+              <h2 className="grad-head" style={{fontSize:"clamp(32px,3.5vw,52px)",marginBottom:12}}>Your editor.<br/>Our mind.</h2>
+              <p style={{fontSize:16,color:"var(--text-dim)",maxWidth:520,lineHeight:1.65}}>
+                One command connects every editor you have. V1 sees your full codebase, not just the open file.
+                Same memory, same modes, same cognitive layer — right inside your workflow.
+              </p>
+              <div className="cmd-box">
+                curl -fsSL https://metallicv1.com/install | sh
+                <button className="copy-btn" onClick={copy}>{copied ? "✓ Copied" : "Copy"}</button>
+              </div>
+              <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+                <a href="developers.html" className="btn btn-em">View install docs <I.arrow/></a>
+                <span style={{fontFamily:"var(--mono)",fontSize:11,color:"var(--text-mute)",alignSelf:"center"}}>
+                  macOS · Linux · WSL · Windows
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Connectors grid */}
+          <div>
+            <div className="line-label">// SUPPORTED EDITORS</div>
+            <div className="connectors-grid">
+              {IDES.map(ide=>(
+                <div key={ide.name} className="ide-card">
+                  <div style={{display:"flex",alignItems:"center",gap:14}}>
+                    <div className="ide-logo">{ide.abbr}</div>
+                    <div>
+                      <div className="ide-name">{ide.name}</div>
+                      <div className="ide-sub">{ide.sub}</div>
+                    </div>
+                    <span className={"conn-stat "+ide.status} style={{marginLeft:"auto"}}>
+                      {ide.status === "live" ? "● Connected" : "◌ Beta"}
+                    </span>
+                  </div>
+                  <div className="ide-feats">
+                    {ide.feats.map(f=>(
+                      <div key={f} className="ide-feat"><span className="ck"><I.check/></span>{f}</div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Steps */}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:48,alignItems:"start"}} className="setup-split">
+            <div>
+              <div className="line-label">// SETUP IN 4 STEPS</div>
+              <div className="step-list">
+                {STEPS.map((s,i)=>(
+                  <div key={i} className="step-item">
+                    <div className="step-num">
+                      <div className="step-circle">{String(i+1).padStart(2,"0")}</div>
+                      <div className="step-line"/>
+                    </div>
+                    <div className="step-body">
+                      <h4>{s.title}</h4>
+                      <p>{s.body}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="line-label">// KEYBOARD SHORTCUTS</div>
+              <div className="shortcut-grid">
+                {SHORTCUTS.map((s,i)=>(
+                  <div key={i} className="shortcut-item">
+                    <kbd>{s.keys}</kbd>
+                    <p>{s.desc}</p>
+                  </div>
+                ))}
+              </div>
+              <div style={{marginTop:20}}>
+                <div className="line-label">// QUICK VERIFY</div>
+                <div className="terminal" style={{maxHeight:140}}>
+                  <div className="t-line cmd">mv1 doctor</div>
+                  <div className="t-line ok"><span className="t-ts">00:00:01</span><span className="t-lvl">OK</span><span className="t-msg">Node reachable · 142ms</span></div>
+                  <div className="t-line ok"><span className="t-ts">00:00:01</span><span className="t-lvl">OK</span><span className="t-msg">Auth valid · operator tier</span></div>
+                  <div className="t-line ok"><span className="t-ts">00:00:02</span><span className="t-lvl">OK</span><span className="t-msg">VS Code · v0.9.2 · active</span></div>
+                  <div className="t-line ok"><span className="t-ts">00:00:02</span><span className="t-lvl">OK</span><span className="t-msg">Cursor · native bridge · active</span></div>
+                  <div className="t-line ok"><span className="t-ts">00:00:02</span><span className="t-lvl">OK</span><span className="t-msg">Memory · 1,248 nodes · healthy</span></div>
+                  <div className="t-line ok"><span className="t-ts">00:00:02</span><span className="t-lvl">OK</span><span className="t-msg">All systems ready · ⌘⇧M to invoke</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <style dangerouslySetInnerHTML={{__html:`@media(max-width:900px){.setup-split{grid-template-columns:1fr!important}}`}}/>
+
+          <SiteFooter/>
+        </div>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<IdePage/>);
+</script>
+</body>
+</html>

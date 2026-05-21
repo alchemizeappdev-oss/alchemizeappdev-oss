@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Elite Upgrades — Metallic.V1</title>
+<meta name="description" content="Unlock premium capabilities without burning credits. Persistent upgrades for your cognitive shell."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+.upgrades-page {
+  min-height: 100vh;
+  background: var(--bg);
+  padding-top: var(--nav-h);
+}
+
+.upgrades-hero {
+  padding: 80px 0 60px;
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  border-bottom: 1px solid var(--border);
+}
+
+.hero-video-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hero-video-bg video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 100%;
+  min-height: 100%;
+  width: auto;
+  height: auto;
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, transparent 40%, rgba(0,0,0,0.5) 100%);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.credit-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  background: linear-gradient(145deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--border-2);
+  border-radius: var(--r-lg);
+  margin-bottom: 28px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+
+.credit-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--em), var(--em-bright));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: #000;
+  box-shadow: 0 0 20px rgba(16,185,129,0.4);
+}
+
+.credit-info b {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.credit-info span {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.upgrade-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 24px;
+  padding: 60px 0 100px;
+}
+
+.upgrade-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 32px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+.upgrade-card::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 20%;
+  right: 20%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(52,211,153,0.3), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.upgrade-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(52,211,153,0.3);
+  box-shadow: 0 20px 60px -10px rgba(16,185,129,0.2);
+}
+
+.upgrade-card:hover::before {
+  opacity: 1;
+}
+
+.upgrade-card.owned {
+  background: linear-gradient(155deg, rgba(16,185,129,0.06) 0%, var(--surface) 60%);
+  border-color: rgba(52,211,153,0.25);
+}
+
+.upgrade-card.owned::before {
+  opacity: 1;
+  background: linear-gradient(90deg, transparent, var(--em-bright), transparent);
+}
+
+.upgrade-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 5px 11px;
+  border-radius: 999px;
+  margin-bottom: 20px;
+  width: fit-content;
+}
+
+.upgrade-badge.tier-elite {
+  color: var(--gold);
+  background: rgba(240,165,0,0.1);
+  border: 1px solid rgba(240,165,0,0.25);
+}
+
+.upgrade-badge.tier-premium {
+  color: var(--cyan);
+  background: rgba(34,211,238,0.1);
+  border: 1px solid rgba(34,211,238,0.25);
+}
+
+.upgrade-badge.tier-core {
+  color: var(--em-bright);
+  background: var(--em-veil);
+  border: 1px solid rgba(52,211,153,0.25);
+}
+
+.upgrade-badge.owned-badge {
+  color: var(--em-bright);
+  background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(52,211,153,0.1));
+  border: 1px solid rgba(52,211,153,0.4);
+  box-shadow: 0 0 20px rgba(16,185,129,0.15);
+}
+
+.upgrade-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--surface-2), var(--raised));
+  border: 1px solid var(--border-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  margin-bottom: 20px;
+  transition: all 0.3s;
+}
+
+.upgrade-card:hover .upgrade-icon {
+  transform: scale(1.05);
+  border-color: rgba(52,211,153,0.3);
+  box-shadow: 0 8px 24px rgba(16,185,129,0.15);
+}
+
+.upgrade-card.owned .upgrade-icon {
+  background: linear-gradient(145deg, rgba(16,185,129,0.2), rgba(16,185,129,0.08));
+  border-color: rgba(52,211,153,0.4);
+}
+
+.upgrade-title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.upgrade-desc {
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.65;
+  margin-bottom: 24px;
+  flex: 1;
+}
+
+.upgrade-features {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
+  padding: 18px;
+  background: var(--bg-1);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.feature-item svg {
+  width: 16px;
+  height: 16px;
+  color: var(--em-bright);
+  flex-shrink: 0;
+}
+
+.upgrade-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.price-amount {
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.price-currency {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--text-mute);
+  text-transform: uppercase;
+}
+
+.price-note {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-mute);
+  margin-bottom: 16px;
+}
+
+.unlock-btn {
+  width: 100%;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(180deg, #0f9060 0%, #0a7048 100%);
+  border: 1px solid var(--em);
+  border-radius: var(--r-lg);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 20px rgba(16,185,129,0.3);
+}
+
+.unlock-btn:hover {
+  box-shadow: 0 6px 28px rgba(16,185,129,0.5);
+  transform: translateY(-1px);
+}
+
+.unlock-btn:active {
+  transform: translateY(0);
+}
+
+.unlock-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.unlock-btn.owned {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border-color: rgba(52,211,153,0.4);
+  color: var(--em-bright);
+  box-shadow: 0 0 0 3px rgba(16,185,129,0.1);
+  cursor: default;
+  pointer-events: none;
+}
+
+.unlock-animation {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(3,5,10,0.95);
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  animation: fadeIn 0.3s;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.unlock-glow {
+  position: relative;
+  width: 200px;
+  height: 200px;
+}
+
+.unlock-glow::before {
+  content: "";
+  position: absolute;
+  inset: -40px;
+  background: radial-gradient(circle, rgba(16,185,129,0.4), transparent 70%);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.unlock-icon-large {
+  position: relative;
+  z-index: 1;
+  width: 200px;
+  height: 200px;
+  border-radius: 32px;
+  background: linear-gradient(145deg, var(--surface), var(--surface-2));
+  border: 2px solid var(--em-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 96px;
+  box-shadow: 0 20px 80px rgba(16,185,129,0.4);
+  animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.5); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.unlock-message {
+  text-align: center;
+  animation: slideUp 0.6s 0.2s both;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.unlock-message h2 {
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, var(--em-bright), var(--em));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.unlock-message p {
+  font-size: 16px;
+  color: var(--text-dim);
+  max-width: 480px;
+}
+
+.stats-banner {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  padding: 40px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-1);
+  margin-top: 60px;
+}
+
+.stat-item {
+  text-align: center;
+  padding: 20px;
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.stat-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-mute);
+}
+
+@media (max-width: 768px) {
+  .upgrade-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+
+const { useState, useEffect } = React;
+
+// Elite upgrade definitions based on Bombay Build Protocol
+const UPGRADES = [
+  {
+    id: 'context-2m',
+    tier: 'elite',
+    icon: '🧠',
+    title: 'Extended Context Window',
+    desc: 'Upgrade to 2M token context. Perfect for processing entire codebases, long documents, or complex multi-turn reasoning.',
+    features: [
+      '2M token context (vs 200K standard)',
+      'Process entire repositories',
+      'Multi-file analysis',
+      'Deep conversation memory'
+    ],
+    price: 50,
+    permanent: true
+  },
+  {
+    id: 'realtime-streaming',
+    tier: 'premium',
+    icon: '⚡',
+    title: 'Real-Time Streaming',
+    desc: 'Ultra-low latency streaming responses with <50ms perceived latency. Feel the difference in every interaction.',
+    features: [
+      '<50ms perceived latency',
+      'Progressive streaming',
+      'Zero UI freeze',
+      'Optimistic updates'
+    ],
+    price: 30,
+    permanent: true
+  },
+  {
+    id: 'agent-swarm',
+    tier: 'elite',
+    icon: '🤖',
+    title: 'Agent Swarm Protocol',
+    desc: 'Deploy multiple specialized agents that collaborate autonomously. Orchestrate complex workflows with parallel execution.',
+    features: [
+      'Up to 12 concurrent agents',
+      'Autonomous collaboration',
+      'Task decomposition',
+      'Event-driven triggers'
+    ],
+    price: 75,
+    permanent: true
+  },
+  {
+    id: 'visual-intelligence',
+    tier: 'premium',
+    icon: '👁️',
+    title: 'Visual Intelligence Suite',
+    desc: 'Advanced vision models for screenshot analysis, design feedback, UI generation, and multi-modal understanding.',
+    features: [
+      'Multi-modal reasoning',
+      'Screenshot analysis',
+      'Design system generation',
+      'Real-time vision API'
+    ],
+    price: 40,
+    permanent: true
+  },
+  {
+    id: 'memory-lattice',
+    tier: 'core',
+    icon: '💾',
+    title: 'Persistent Memory Lattice',
+    desc: 'Vector-based memory that persists across sessions. Your AI remembers your preferences, patterns, and project context.',
+    features: [
+      'Cross-session memory',
+      'Preference learning',
+      'Project context persistence',
+      'Semantic retrieval'
+    ],
+    price: 25,
+    permanent: true
+  },
+  {
+    id: 'api-orchestration',
+    tier: 'premium',
+    icon: '🔌',
+    title: 'API Orchestration Layer',
+    desc: 'Connect to any external API with intelligent rate limiting, caching, and retry logic. Build integrated workflows.',
+    features: [
+      'Universal API integration',
+      'Smart rate limiting',
+      'Response caching',
+      'Automatic retry logic'
+    ],
+    price: 35,
+    permanent: true
+  },
+  {
+    id: 'code-execution',
+    tier: 'core',
+    icon: '💻',
+    title: 'Sandboxed Code Execution',
+    desc: 'Run Python, Node.js, and shell scripts directly in secure sandboxes. Perfect for data analysis and prototyping.',
+    features: [
+      'Multi-language support',
+      'Secure sandboxing',
+      'Live output streaming',
+      'File system access'
+    ],
+    price: 20,
+    permanent: true
+  },
+  {
+    id: 'analytics-engine',
+    tier: 'elite',
+    icon: '📊',
+    title: 'Advanced Analytics Engine',
+    desc: 'Deep insights into your AI usage patterns, cost optimization, quality metrics, and performance bottlenecks.',
+    features: [
+      'Usage pattern analysis',
+      'Cost optimization',
+      'Quality metrics',
+      'Performance insights'
+    ],
+    price: 45,
+    permanent: true
+  },
+  {
+    id: 'voice-synthesis',
+    tier: 'premium',
+    icon: '🎙️',
+    title: 'Neural Voice Synthesis',
+    desc: 'Generate natural-sounding speech in multiple languages and voices. Perfect for content creation and accessibility.',
+    features: [
+      '40+ natural voices',
+      'Multi-language support',
+      'Emotion control',
+      'Low-latency streaming'
+    ],
+    price: 30,
+    permanent: true
+  }
+];
+
+function EliteUpgrades() {
+  const [credits, setCredits] = useState(2450);
+  const [ownedUpgrades, setOwnedUpgrades] = useState(new Set());
+  const [unlocking, setUnlocking] = useState(null);
+
+  // Load owned upgrades from localStorage
+  useEffect(() => {
+    const stored = localStorage.getItem('metallic-owned-upgrades');
+    if (stored) {
+      setOwnedUpgrades(new Set(JSON.parse(stored)));
+    }
+  }, []);
+
+  const handleUnlock = (upgrade) => {
+    if (credits < upgrade.price || ownedUpgrades.has(upgrade.id)) return;
+
+    // Show unlock animation
+    setUnlocking(upgrade);
+
+    // Update after animation
+    setTimeout(() => {
+      const newOwned = new Set(ownedUpgrades);
+      newOwned.add(upgrade.id);
+      setOwnedUpgrades(newOwned);
+
+      // Save to localStorage
+      localStorage.setItem('metallic-owned-upgrades', JSON.stringify([...newOwned]));
+
+      setUnlocking(null);
+    }, 2500);
+  };
+
+  const totalSpent = [...ownedUpgrades].reduce((sum, id) => {
+    const upgrade = UPGRADES.find(u => u.id === id);
+    return sum + (upgrade?.price || 0);
+  }, 0);
+
+  return (
+    <>
+      <TopNav active="elite-upgrades.html"/>
+      <div className="upgrades-page">
+
+        {/* Hero */}
+        <div className="upgrades-hero">
+          {/* BG VIDEO */}
+          <div className="hero-video-bg">
+            <video autoPlay loop muted playsInline>
+              <source src="assets/hero.mp4" type="video/mp4"/>
+            </video>
+          </div>
+          <div className="hero-overlay"/>
+          <div className="shell">
+            <div className="hero-content">
+              <div className="line-label">// ELITE UPGRADE PROTOCOL</div>
+              <h1 className="grad-head" style={{marginBottom: 20, fontSize: 'clamp(42px, 7vw, 72px)'}}>
+                Unlock permanent<br/>
+                capabilities.
+              </h1>
+              <p style={{fontSize: 18, color: 'var(--text-dim)', maxWidth: 560, lineHeight: 1.65, marginBottom: 32}}>
+                One-time purchases that expand your cognitive shell permanently. No subscriptions, no recurring fees — own your upgrades forever.
+              </p>
+
+              <div className="credit-display">
+                <div className="credit-icon">⬡</div>
+                <div className="credit-info">
+                  <b>{credits.toLocaleString()} credits</b>
+                  <span>Available Balance</span>
+                </div>
+              </div>
+
+              <div style={{display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 20}}>
+                <span className="tiny-btn em">{ownedUpgrades.size} upgrades owned</span>
+                <span className="tiny-btn">{totalSpent} credits spent</span>
+                <span className="tiny-btn">{UPGRADES.length - ownedUpgrades.size} available</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Upgrades Grid */}
+        <section>
+          <div className="shell">
+            <div className="upgrade-grid">
+              {UPGRADES.map(upgrade => {
+                const owned = ownedUpgrades.has(upgrade.id);
+                const canAfford = credits >= upgrade.price;
+
+                return (
+                  <div key={upgrade.id} className={`upgrade-card ${owned ? 'owned' : ''}`}>
+                    <div className={`upgrade-badge tier-${upgrade.tier}`}>
+                      {upgrade.tier} tier
+                    </div>
+
+                    {owned && (
+                      <div className="upgrade-badge owned-badge" style={{position: 'absolute', top: 32, right: 32}}>
+                        <I.check/> OWNED
+                      </div>
+                    )}
+
+                    <div className="upgrade-icon">
+                      {upgrade.icon}
+                    </div>
+
+                    <h3 className="upgrade-title">{upgrade.title}</h3>
+                    <p className="upgrade-desc">{upgrade.desc}</p>
+
+                    <div className="upgrade-features">
+                      {upgrade.features.map((feature, i) => (
+                        <div key={i} className="feature-item">
+                          <I.check/>
+                          <span>{feature}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="upgrade-price">
+                      <span className="price-amount">{upgrade.price}</span>
+                      <span className="price-currency">credits</span>
+                    </div>
+
+                    <p className="price-note">
+                      {upgrade.permanent ? '✓ One-time purchase • Permanent unlock' : 'Subscription required'}
+                    </p>
+
+                    <button
+                      className={`unlock-btn ${owned ? 'owned' : ''}`}
+                      onClick={() => handleUnlock(upgrade)}
+                      disabled={!canAfford || owned}
+                    >
+                      {owned ? (
+                        <>
+                          <I.check/>
+                          <span>Unlocked</span>
+                        </>
+                      ) : !canAfford ? (
+                        <span>Insufficient Credits</span>
+                      ) : (
+                        <>
+                          <span>Unlock Now</span>
+                          <I.arrow/>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Stats Banner */}
+            <div className="stats-banner">
+              <div className="stat-item">
+                <div className="stat-value">{UPGRADES.length}</div>
+                <div className="stat-label">Total Upgrades</div>
+              </div>
+              <div className="stat-item">
+                <div className="stat-value">{ownedUpgrades.size}</div>
+                <div className="stat-label">Your Upgrades</div>
+              </div>
+              <div className="stat-item">
+                <div className="stat-value">{totalSpent}</div>
+                <div className="stat-label">Credits Spent</div>
+              </div>
+              <div className="stat-item">
+                <div className="stat-value">{credits.toLocaleString()}</div>
+                <div className="stat-label">Credits Remaining</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <SiteFooter/>
+      </div>
+
+      {/* Unlock Animation */}
+      {unlocking && (
+        <div className="unlock-animation">
+          <div className="unlock-glow">
+            <div className="unlock-icon-large">
+              {unlocking.icon}
+            </div>
+          </div>
+          <div className="unlock-message">
+            <h2>Upgrade Unlocked</h2>
+            <p>{unlocking.title} is now permanently enabled in your cognitive shell.</p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<EliteUpgrades/>);
+</script>
+</body>
+</html>

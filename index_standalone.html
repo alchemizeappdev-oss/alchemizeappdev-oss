@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Metallic.V1 — Private Cognitive Shell</title>
+<meta name="description" content="128 AI agents. 42 models. 248 skill modules. Your private cognitive layer — built for founders, operators, and builders."/>
+<meta name="ext-resource-dependency" content="assets/hero-bg.png" data-resource-id="heroBg"/>
+<meta name="ext-resource-dependency" content="assets/mv1-logo.png" data-resource-id="mv1Logo"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+/* Landing-specific */
+.hero-wrap {
+  position:relative; min-height:100vh; padding-top:var(--nav-h);
+  overflow:hidden; background:#000;
+  display:flex; flex-direction:column;
+}
+.hero-inner {
+  position:relative; z-index:1; width:100%;
+  max-width:var(--shell); margin:0 auto; padding:72px 28px 0;
+}
+.hero-tag {
+  font-family:var(--mono); font-size:10px; letter-spacing:.28em;
+  text-transform:uppercase; color:var(--text-mute); margin-bottom:28px;
+  display:flex; align-items:center; gap:10px;
+}
+.hero-h1 {
+  font-size:clamp(52px,8vw,120px);
+  font-weight:300; letter-spacing:-0.045em; line-height:0.95;
+  background:linear-gradient(175deg,#f2f6fa 0%,#9eb0c0 45%,#3d5568 100%);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  margin-bottom:28px;
+  filter:drop-shadow(0 2px 20px rgba(0,0,0,0.8));
+}
+.hero-h1 .em { background:linear-gradient(130deg,#34d399,#10b981); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.hero-sub {
+  font-size:clamp(15px,1.4vw,19px); color:var(--text-dim);
+  max-width:560px; line-height:1.65; margin-bottom:40px;
+  text-shadow:0 1px 12px rgba(0,0,0,0.9);
+}
+.hero-tag { text-shadow:0 1px 8px rgba(0,0,0,0.9); }
+.hero-ctas { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:64px; }
+.hero-stat { font-family:var(--mono); font-size:11px; color:var(--text-mute); }
+
+/* VIDEO BACKGROUND */
+.hero-video-bg {
+  position:absolute; inset:0; z-index:0;
+  background-size:cover; background-position:center;
+}
+.hero-overlay {
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(180deg, rgba(0,0,0,0.15) 0%, transparent 40%, rgba(0,0,0,0.5) 100%);
+}
+
+/* DEMO VIDEO */
+.demo-video-wrap {
+  position:relative; max-width:1100px; margin:0 auto; padding:0 28px 80px;
+}
+.demo-video-border {
+  border-radius:14px; overflow:hidden;
+  box-shadow:0 0 0 1px rgba(52,211,153,0.2), 0 0 80px rgba(16,185,129,0.12), 0 40px 80px rgba(0,0,0,0.7);
+  position:relative;
+}
+.demo-video-border iframe { display:block; width:100%; aspect-ratio:1168/768; border:0; }
+.demo-video-glow {
+  position:absolute; inset:-80px; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 50% 50%, rgba(16,185,129,0.15), transparent 70%);
+}
+
+/* TICKER */
+.hero-ticker-bar {
+  max-width:var(--shell); margin:0 auto; padding:32px 28px;
+  display:flex; justify-content:space-between; align-items:center;
+  font-family:var(--mono); font-size:11px; color:var(--text-mute);
+  letter-spacing:.1em; border-top:1px solid var(--border); flex-wrap:wrap; gap:16px;
+}
+.hero-ticker { display:flex; gap:32px; flex-wrap:wrap; }
+.hero-ticker span b { color:var(--text); font-weight:500; margin-left:6px; }
+
+/* Surface cards */
+.surfaces-grid {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:2px;
+  border:1px solid var(--border); border-radius:var(--r-xl); overflow:hidden;
+  background:var(--border);
+}
+.surf-card {
+  background:var(--surface); padding:32px 28px;
+  display:flex; flex-direction:column; gap:14px;
+  cursor:pointer; transition:background 0.15s;
+  text-decoration:none; color:inherit;
+  position:relative; overflow:hidden;
+}
+.surf-card::after {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 0% 0%, rgba(16,185,129,0.08), transparent 60%);
+  opacity:0; transition:opacity 0.3s;
+}
+.surf-card:hover { background:var(--surface-2); }
+.surf-card:hover::after { opacity:1; }
+.surf-icon { width:36px; height:36px; color:var(--text-mute); }
+.surf-title { font-size:17px; font-weight:600; color:var(--text); letter-spacing:-0.01em; }
+.surf-desc { font-size:13px; color:var(--text-dim); line-height:1.55; }
+.surf-tag {
+  margin-top:auto; font-family:var(--mono); font-size:10px; text-transform:uppercase;
+  letter-spacing:0.12em; color:#60a5fa; display:inline-flex; align-items:center; gap:6px;
+}
+
+/* Manifesto */
+.manifesto-band {
+  border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg,var(--bg-1),var(--bg));
+  padding:120px 0; position:relative; overflow:hidden;
+}
+.manifesto-band::before {
+  content:""; position:absolute; left:-20%; top:-50%;
+  width:60%; height:200%;
+  background:radial-gradient(ellipse,rgba(16,185,129,0.07),transparent 70%);
+}
+.manifesto-text {
+  font-size:clamp(26px,3vw,48px); font-weight:300; letter-spacing:-0.025em;
+  color:var(--text); line-height:1.3; max-width:22ch;
+}
+.manifesto-text em { font-style:normal; color:var(--em-bright); }
+
+/* CTA band */
+.cta-band { padding:100px 0; }
+.cta-card {
+  background:linear-gradient(150deg,#081a12 0%,#04090f 60%,#080e18 100%);
+  border:1px solid rgba(52,211,153,0.22); border-radius:var(--r-2xl);
+  padding:80px 72px; position:relative; overflow:hidden;
+}
+.cta-card::before {
+  content:""; position:absolute; top:-1px; left:10%; right:10%; height:1px;
+  background:linear-gradient(90deg,transparent,var(--em-bright),transparent);
+}
+.cta-card::after {
+  content:""; position:absolute; right:-100px; top:-100px;
+  width:400px; height:400px; border-radius:50%;
+  background:radial-gradient(ellipse,rgba(16,185,129,0.12),transparent 70%);
+}
+.cta-inner { position:relative; z-index:1; display:grid; grid-template-columns:1.3fr 1fr; gap:64px; align-items:center; }
+
+@media(max-width:900px) {
+  .surfaces-grid { grid-template-columns:1fr 1fr; }
+  .cta-inner { grid-template-columns:1fr; gap:36px; }
+}
+@media(max-width:600px) {
+  .surfaces-grid { grid-template-columns:1fr; }
+}
+</style>
+<template id="__bundler_thumbnail" data-bg-color="#000000">
+  <svg viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="260" fill="#000"/>
+    <rect x="160" y="80" width="80" height="80" rx="14" fill="none" stroke="#34d399" stroke-width="1.5" opacity="0.6"/>
+    <text x="200" y="128" font-family="monospace" font-size="18" font-weight="600" fill="#34d399" text-anchor="middle">V1</text>
+    <text x="200" y="185" font-family="monospace" font-size="9" fill="#34d399" text-anchor="middle" letter-spacing="4" opacity="0.7">METALLIC.V1</text>
+    <circle cx="200" cy="200" r="3" fill="#34d399" opacity="0.8"/>
+    <line x1="100" y1="200" x2="185" y2="200" stroke="#34d399" stroke-width="0.5" opacity="0.3"/>
+    <line x1="215" y1="200" x2="300" y2="200" stroke="#34d399" stroke-width="0.5" opacity="0.3"/>
+  </svg>
+</template>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+
+const { useState, useRef, useEffect, useCallback } = React;
+
+const SURFACES = [
+  { icon: <I.chat/>,   title:"Chat Interface",  desc:"Six cognitive modes. Persistent memory. Switch posture mid-conversation without losing context.", tag:"chat.html",    href:"chat.html"    },
+  { icon: <I.code/>,   title:"Coder",           desc:"IDE bridge, live diff, and an agent that writes, runs, and debugs in the same session.",          tag:"coder.html",   href:"coder.html"   },
+  { icon: <I.agent/>,  title:"Agent Hub",       desc:"128 autonomous agents. Scheduled, event-driven, or on-demand. Deploy in under 60 seconds.",        tag:"agents.html",  href:"agents.html"  },
+  { icon: <I.api/>,    title:"API Layer",       desc:"REST, SSE, and WebSocket. BYOK for any provider. Your shell, your keys, our routing logic.",        tag:"api.html",     href:"api.html"     },
+  { icon: <I.models/>, title:"42 Models",       desc:"Native Metallic Core plus Claude, GPT-5, Gemini 3, Llama 4, DeepSeek, FLUX and 36 more.",          tag:"models.html",  href:"models.html"  },
+  { icon: <I.lock/>,   title:"Private Build",   desc:"Invite-only access. Your data stays on your node. No telemetry, no training, no shared infra.",     tag:"pricing.html", href:"pricing.html" },
+];
+
+function LandingPage() {
+  const [email, setEmail] = useState("");
+  const [sent, setSent]   = useState(false);
+
+  return (
+    <>
+      <TopNav active="index.html"/>
+      <div className="page">
+
+        {/* ── HERO ── */}
+        <div className="hero-wrap">
+          {/* BG IMAGE */}
+          <div className="hero-video-bg" style={{backgroundImage:`url(${window.__resources?.heroBg || 'assets/hero-bg.png'})`}}/>
+          <div className="hero-overlay"/>
+          <div className="hero-inner" style={{position:"relative",zIndex:2}}>
+            <div className="hero-tag">
+              <span className="live-dot"/>
+              NODE-07 · ONLINE · 142ms
+            </div>
+            <h1 className="hero-h1">
+              Private<br/>
+              cognitive<br/>
+              <span className="em">shell.</span>
+            </h1>
+            <p className="hero-sub">
+              Six modes. Persistent memory. Your APIs. Built for founders, operators, and builders who need an AI that thinks with them — not at them.
+            </p>
+            <div className="hero-ctas">
+              <a href="chat.html" className="btn btn-em btn-lg">Open Chat <I.arrow/></a>
+              <a href="pricing.html" className="btn btn-outline btn-lg">See pricing</a>
+              <span className="hero-stat">Private build · invite only</span>
+            </div>
+          </div>
+
+          {/* TICKER */}
+          <div className="hero-ticker-bar">
+            <div className="hero-ticker">
+              <span>Agents <b>128</b></span>
+              <span>Skill Modules <b>248</b></span>
+              <span>Models <b>42</b></span>
+              <span>Context <b>1M tokens</b></span>
+              <span>Latency <b>142ms</b></span>
+            </div>
+            <span>Access by invite · <a href="pricing.html" style={{color:"var(--em-bright)"}}>Request access →</a></span>
+          </div>
+        </div>
+
+        {/* ── DEMO VIDEO ── */}
+        {/* ── SURFACES ── */}
+        <section style={{padding:"80px 0"}}>
+          <div className="shell">
+            <div className="line-label">// WHAT'S INSIDE</div>
+            <h2 className="grad-head" style={{marginBottom:40}}>Every surface.<br/>One shell.</h2>
+            <div className="surfaces-grid">
+              {SURFACES.map(s => (
+                <a key={s.tag} href={s.href} className="surf-card">
+                  <div className="surf-icon">{s.icon}</div>
+                  <div className="surf-title">{s.title}</div>
+                  <div className="surf-desc">{s.desc}</div>
+                  <span className="surf-tag">
+                    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h7v7M13 3 3 13"/></svg>
+                    {s.tag}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── MANIFESTO ── */}
+        <div className="manifesto-band">
+          <div className="shell">
+            <div className="line-label">// THESIS</div>
+            <p className="manifesto-text">
+              Most AI was built to <em>please</em>.<br/>
+              Metallic.V1 was built to <em>think</em>.<br/><br/>
+              To remember you. To reflect.<br/>
+              To respond on your wavelength —<br/>
+              not the lowest common one.
+            </p>
+          </div>
+        </div>
+
+        {/* ── CTA ── */}
+        <div className="cta-band">
+          <div className="shell">
+            <div className="cta-card">
+              <div className="cta-inner">
+                <div>
+                  <div className="line-label">// GET ACCESS</div>
+                  <h2 className="grad-head" style={{marginBottom:16}}>Ready to<br/>request access?</h2>
+                  <p style={{color:"var(--text-dim)",fontSize:17,lineHeight:1.6,maxWidth:440}}>
+                    Drop your email. We'll reply within 48 hours with what we need from you.
+                  </p>
+                </div>
+                <div>
+                  {sent
+                    ? <div style={{display:"flex",alignItems:"center",gap:10,padding:"16px 20px",background:"var(--em-veil)",border:"1px solid rgba(52,211,153,.3)",borderRadius:"var(--r-lg)",color:"var(--em-bright)",fontFamily:"var(--mono)",fontSize:13}}>
+                        <I.check/> Check {email} — you're on the list.
+                      </div>
+                    : <>
+                        <div className="email-row" style={{marginBottom:12}}>
+                          <input type="email" placeholder="you@domain.com" value={email} onChange={e=>setEmail(e.target.value)}/>
+                        </div>
+                        <button className="btn btn-em btn-lg" style={{width:"100%",justifyContent:"center"}}
+                          onClick={()=>email.includes("@")&&setSent(true)}>
+                          Request invite <I.arrow/>
+                        </button>
+                        <div style={{marginTop:14,fontFamily:"var(--mono)",fontSize:11,color:"var(--text-mute)",textAlign:"center"}}>
+                          or: <a href="mailto:info@metallicv1.com" style={{color:"var(--em-bright)"}}>info@metallicv1.com</a>
+                        </div>
+                      </>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <SiteFooter/>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<LandingPage/>);
+</script>
+</body>
+</html>

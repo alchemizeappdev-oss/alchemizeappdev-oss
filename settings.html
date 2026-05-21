@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Settings — Metallic.V1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+.settings-layout {
+  display:grid; grid-template-columns:220px 1fr;
+  min-height:calc(100vh - var(--nav-h)); margin-top:var(--nav-h);
+}
+.settings-nav {
+  background:var(--bg-1); border-right:1px solid var(--border);
+  padding:24px 12px; display:flex; flex-direction:column; gap:2px;
+  position:sticky; top:var(--nav-h); height:calc(100vh - var(--nav-h)); overflow-y:auto;
+}
+.sn-label {
+  font-family:var(--mono); font-size:9px; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--text-mute); padding:14px 12px 6px;
+}
+.sn-item {
+  display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px;
+  font-size:13px; font-weight:500; color:var(--text-dim); cursor:pointer;
+  transition:all .12s; border:1px solid transparent; text-decoration:none;
+}
+.sn-item:hover { background:var(--surface); color:var(--text); }
+.sn-item.on { background:var(--surface-2); border-color:var(--border-2); color:var(--em-bright); }
+.sn-item svg { flex-shrink:0; opacity:.6; }
+.sn-item.on svg { opacity:1; }
+.sn-badge {
+  margin-left:auto; font-family:var(--mono); font-size:9px; letter-spacing:.06em;
+  padding:2px 6px; border-radius:4px; background:var(--em-veil);
+  border:1px solid rgba(52,211,153,.2); color:var(--em-bright);
+}
+.sn-badge.warn { background:rgba(248,113,113,.08); border-color:rgba(248,113,113,.25); color:#f87171; }
+
+/* CONTENT */
+.settings-content { padding:40px 48px; max-width:900px; }
+.s-section { margin-bottom:48px; }
+.s-section-head {
+  display:flex; align-items:center; gap:14px; margin-bottom:24px;
+  padding-bottom:16px; border-bottom:1px solid var(--border);
+}
+.s-section-head h2 { font-size:18px; font-weight:600; color:var(--text); margin:0; letter-spacing:-.01em; }
+.s-section-head p { font-size:12px; color:var(--text-mute); margin:0; font-family:var(--mono); letter-spacing:.06em; }
+
+/* API KEY CARDS */
+.key-group-label {
+  font-family:var(--mono); font-size:9px; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--text-mute); margin-bottom:12px; margin-top:28px;
+}
+.key-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; padding:18px 20px; margin-bottom:10px;
+  display:grid; grid-template-columns:1fr auto; gap:16px; align-items:center;
+  transition:border-color .15s;
+}
+.key-card:hover { border-color:var(--border-2); }
+.key-card.connected { border-color:rgba(52,211,153,.2); }
+.key-card.required { border-left:2px solid var(--em-bright); }
+.key-meta { display:flex; flex-direction:column; gap:4px; }
+.key-name { font-size:14px; font-weight:600; color:var(--text); display:flex; align-items:center; gap:8px; }
+.key-var { font-family:var(--mono); font-size:10px; color:var(--text-mute); letter-spacing:.06em; }
+.key-desc { font-size:12px; color:var(--text-dim); }
+.key-models { font-family:var(--mono); font-size:10px; color:var(--em-bright); margin-top:2px; }
+.key-input-row { display:flex; gap:8px; align-items:center; min-width:320px; }
+.key-input {
+  flex:1; background:var(--bg-1); border:1px solid var(--border-2);
+  border-radius:7px; padding:8px 12px; font-family:var(--mono); font-size:12px;
+  color:var(--text); outline:none; transition:border-color .15s; min-width:0;
+}
+.key-input:focus { border-color:rgba(52,211,153,.4); }
+.key-input::placeholder { color:var(--text-mute); }
+.key-status { display:flex; align-items:center; gap:5px; font-family:var(--mono); font-size:10px; }
+.key-status.ok { color:var(--em-bright); }
+.key-status.missing { color:#f87171; }
+.req-tag {
+  font-family:var(--mono); font-size:8px; letter-spacing:.1em; text-transform:uppercase;
+  padding:2px 6px; border-radius:3px; background:rgba(52,211,153,.08);
+  border:1px solid rgba(52,211,153,.2); color:var(--em-bright);
+}
+
+/* MCP CONNECTORS */
+.mcp-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.mcp-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:20px; display:flex; flex-direction:column; gap:10px;
+  transition:all .15s; cursor:pointer;
+}
+.mcp-card:hover { border-color:var(--border-2); background:var(--surface-2); }
+.mcp-card.active { border-color:rgba(52,211,153,.3); background:rgba(52,211,153,.03); }
+.mcp-icon {
+  width:40px; height:40px; border-radius:10px; background:var(--bg-1);
+  border:1px solid var(--border-2); display:flex; align-items:center;
+  justify-content:center; font-size:18px;
+}
+.mcp-name { font-size:14px; font-weight:600; color:var(--text); }
+.mcp-desc { font-size:12px; color:var(--text-dim); line-height:1.45; flex:1; }
+.mcp-cat { font-family:var(--mono); font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-mute); }
+.mcp-footer { display:flex; align-items:center; justify-content:space-between; }
+.mcp-connect-btn {
+  font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase;
+  padding:5px 10px; border-radius:5px; border:1px solid var(--border-2);
+  background:transparent; color:var(--text-dim); cursor:pointer; transition:all .12s;
+}
+.mcp-connect-btn:hover { color:var(--em-bright); border-color:rgba(52,211,153,.3); }
+.mcp-connect-btn.active { color:var(--em-bright); border-color:rgba(52,211,153,.3); background:var(--em-veil); }
+
+/* DEPLOY CHECKLIST */
+.deploy-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.deploy-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px;
+}
+.deploy-card h3 { font-size:14px; font-weight:600; color:var(--text); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+.check-item {
+  display:flex; align-items:flex-start; gap:10px; padding:8px 0;
+  border-bottom:1px solid var(--border); font-size:13px; color:var(--text-dim);
+}
+.check-item:last-child { border-bottom:none; }
+.check-item b { color:var(--text); font-weight:500; }
+.check-box {
+  width:18px; height:18px; border-radius:4px; border:1px solid var(--border-2);
+  flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; margin-top:1px; transition:all .12s; background:var(--bg-1);
+}
+.check-box.done { background:var(--em-veil); border-color:rgba(52,211,153,.4); }
+.check-box.done svg { color:var(--em-bright); }
+
+/* ENV VARS */
+.env-table { border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+.env-row {
+  display:grid; grid-template-columns:220px 1fr 80px; padding:12px 20px;
+  border-bottom:1px solid var(--border); font-size:13px; align-items:center; gap:16px;
+}
+.env-row:last-child { border-bottom:none; }
+.env-row.head { background:var(--bg-1); font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--text-mute); }
+.env-key { font-family:var(--mono); font-size:12px; color:var(--em-bright); }
+.env-desc { color:var(--text-dim); }
+.env-req { font-family:var(--mono); font-size:9px; text-align:right; }
+.env-req.y { color:var(--em-bright); }
+.env-req.n { color:var(--text-mute); }
+
+/* PLATFORM CARDS */
+.platform-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:8px; }
+.platform-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  padding:16px; text-align:center; cursor:pointer; transition:all .15s;
+}
+.platform-card:hover { border-color:rgba(52,211,153,.3); background:var(--em-veil); }
+.platform-card .pname { font-size:13px; font-weight:600; color:var(--text); margin-bottom:4px; }
+.platform-card .pnote { font-family:var(--mono); font-size:10px; color:var(--text-mute); }
+
+@media(max-width:900px) {
+  .settings-layout { grid-template-columns:1fr; }
+  .settings-nav { display:none; }
+  .mcp-grid { grid-template-columns:1fr 1fr; }
+  .deploy-grid { grid-template-columns:1fr; }
+  .platform-grid { grid-template-columns:1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+const { useState, useCallback } = React;
+
+/* ── ICONS ── */
+const Si = {
+  Key:    () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.78 7.78 5.5 5.5 0 017.78-7.78zM18.5 8.5L17 7"/></svg>,
+  Plug:   () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22V12M5 12H2a10 10 0 0020 0h-3M8 6v4M16 6v4"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>,
+  Server: () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg>,
+  Env:    () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>,
+  Eye:    () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
+  EyeOff: () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22"/></svg>,
+  Check:  () => <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>,
+  Copy:   () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>,
+  Save:   () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>,
+};
+
+/* ── API PROVIDERS ── */
+const API_PROVIDERS = [
+  { cat:"Language — Required", required:true, providers:[
+    { name:"Anthropic",  env:"ANTHROPIC_API_KEY",   desc:"Powers Claude Opus 4.5, Sonnet 4, Haiku 4",        models:"claude-opus-4-5 · claude-sonnet-4 · claude-haiku-4",   placeholder:"sk-ant-api03-..." },
+    { name:"OpenAI",     env:"OPENAI_API_KEY",       desc:"GPT-5, GPT-4.1, o3, o4 Mini, embeddings",          models:"gpt-5-turbo · gpt-4.1 · o3 · text-embedding-3-large",  placeholder:"sk-proj-..."      },
+  ]},
+  { cat:"Language — Extended", required:false, providers:[
+    { name:"Google",     env:"GOOGLE_API_KEY",       desc:"Gemini 3 Pro, Flash, 2.5 Pro",                     models:"gemini-3-pro · gemini-3-flash · gemini-2.5-pro",        placeholder:"AIza..."          },
+    { name:"DeepSeek",   env:"DEEPSEEK_API_KEY",     desc:"DeepSeek R2 reasoning, V3 general",                models:"deepseek-r2 · deepseek-v3",                             placeholder:"sk-..."           },
+    { name:"Mistral",    env:"MISTRAL_API_KEY",       desc:"Large 2, Small 3, Codestral",                      models:"mistral-large-2 · codestral",                           placeholder:"..."              },
+    { name:"Cohere",     env:"COHERE_API_KEY",       desc:"Command R+ for retrieval tasks",                   models:"command-r-plus",                                        placeholder:"..."              },
+    { name:"Together",   env:"TOGETHER_API_KEY",     desc:"Llama 4 405B, Qwen, open models",                  models:"llama-4-405b · qwen-2.5-72b",                           placeholder:"..."              },
+    { name:"Fireworks",  env:"FIREWORKS_API_KEY",    desc:"Fast inference for open models",                   models:"llama-4-maverick · mixtral",                            placeholder:"fw-..."           },
+    { name:"OpenRouter", env:"OPENROUTER_API_KEY",   desc:"Unified gateway to 100+ models",                   models:"any provider via single key",                           placeholder:"sk-or-..."        },
+  ]},
+  { cat:"Speed Optimised", required:false, providers:[
+    { name:"Groq",       env:"GROQ_API_KEY",         desc:"Ultra-fast LPU inference — tool use specialist",   models:"llama-4-scout · mixtral-8x7b",                          placeholder:"gsk_..."          },
+    { name:"Cerebras",   env:"CEREBRAS_API_KEY",     desc:"Wafer-scale ultra-low latency",                    models:"llama3.1-70b · cerebras-inference",                     placeholder:"csk-..."          },
+    { name:"Perplexity", env:"PERPLEXITY_API_KEY",   desc:"Web-grounded search & reasoning",                  models:"sonar-reasoning · sonar-pro",                           placeholder:"pplx-..."         },
+  ]},
+  { cat:"Image & Audio", required:false, providers:[
+    { name:"Stability",  env:"STABILITY_API_KEY",    desc:"Stable Diffusion 4, SDXL",                         models:"sd-4 · sdxl-1.0",                                       placeholder:"sk-..."           },
+    { name:"ElevenLabs", env:"ELEVENLABS_API_KEY",   desc:"Ultra-realistic TTS, voice cloning",               models:"turbo-v2 · multilingual-v2",                            placeholder:"..."              },
+    { name:"Deepgram",   env:"DEEPGRAM_API_KEY",     desc:"Real-time STT, transcription",                     models:"nova-3 · whisper-large",                                placeholder:"..."              },
+    { name:"Voyage",     env:"VOYAGE_API_KEY",       desc:"Long-document semantic embeddings",                models:"voyage-3-large · voyage-code-3",                        placeholder:"pa-..."           },
+  ]},
+  { cat:"Infrastructure", required:false, providers:[
+    { name:"Pinecone",   env:"PINECONE_API_KEY",     desc:"Vector DB for agent & user memory",                models:"serverless index",                                      placeholder:"pcsk_..."         },
+    { name:"Upstash",    env:"UPSTASH_TOKEN",        desc:"Redis for sessions, rate limits, caching",         models:"serverless redis",                                      placeholder:"..."              },
+    { name:"Supabase",   env:"SUPABASE_ANON_KEY",    desc:"Postgres for threads, users, memory nodes",        models:"postgres · realtime · auth",                            placeholder:"eyJ..."           },
+  ]},
+];
+
+/* ── MCP CONNECTORS ── */
+const MCP_CONNECTORS = [
+  { name:"GitHub",        icon:"🐙", cat:"Dev Tools",   desc:"Repos, PRs, issues, commits, code search, Actions",     pkg:"@modelcontextprotocol/server-github"      },
+  { name:"Linear",        icon:"🔷", cat:"Dev Tools",   desc:"Issues, projects, cycles, roadmap management",           pkg:"@linear/mcp-server"                       },
+  { name:"Jira",          icon:"📋", cat:"Dev Tools",   desc:"Tickets, sprints, boards, Confluence docs",              pkg:"@atlassian/mcp-jira"                      },
+  { name:"Slack",         icon:"💬", cat:"Comms",       desc:"Channels, DMs, search messages, send updates",           pkg:"@modelcontextprotocol/server-slack"       },
+  { name:"Gmail",         icon:"📧", cat:"Comms",       desc:"Read, send, search emails, manage labels",               pkg:"@gptscript-ai/gmail-mcp"                  },
+  { name:"Google Drive",  icon:"📁", cat:"Files",       desc:"Read, write, search docs, sheets, slides",               pkg:"@modelcontextprotocol/server-gdrive"      },
+  { name:"Notion",        icon:"📝", cat:"Files",       desc:"Pages, databases, blocks, search across workspace",      pkg:"@modelcontextprotocol/server-notion"      },
+  { name:"Airtable",      icon:"📊", cat:"Files",       desc:"Read/write records, manage bases and tables",            pkg:"@modelcontextprotocol/server-airtable"    },
+  { name:"Stripe",        icon:"💳", cat:"Finance",     desc:"Customers, payments, invoices, subscriptions",           pkg:"@stripe/mcp-server"                       },
+  { name:"HubSpot",       icon:"🟠", cat:"CRM",         desc:"Contacts, deals, companies, pipeline management",        pkg:"@hubspot/mcp-server"                      },
+  { name:"Postgres",      icon:"🐘", cat:"Database",    desc:"Query, inspect schema, manage data directly",            pkg:"@modelcontextprotocol/server-postgres"    },
+  { name:"MySQL",         icon:"🗄️", cat:"Database",    desc:"Full SQL access, schema inspection",                     pkg:"@modelcontextprotocol/server-mysql"       },
+  { name:"MongoDB",       icon:"🍃", cat:"Database",    desc:"Collections, queries, aggregation pipelines",            pkg:"@modelcontextprotocol/server-mongodb"     },
+  { name:"Redis",         icon:"🔴", cat:"Database",    desc:"Keys, streams, pub/sub, caching operations",             pkg:"@modelcontextprotocol/server-redis"       },
+  { name:"Filesystem",    icon:"📂", cat:"System",      desc:"Read, write, search files on the local filesystem",      pkg:"@modelcontextprotocol/server-filesystem"  },
+  { name:"Puppeteer",     icon:"🤖", cat:"Browser",     desc:"Full browser automation, scraping, screenshots",         pkg:"@modelcontextprotocol/server-puppeteer"  },
+  { name:"Brave Search",  icon:"🔍", cat:"Search",      desc:"Web search with privacy-first results",                  pkg:"@modelcontextprotocol/server-brave-search"},
+  { name:"Zapier",        icon:"⚡", cat:"Automation",  desc:"Trigger 7,000+ app automations from any workflow",       pkg:"@zapier/mcp-server"                       },
+];
+
+/* ── ENV VARS ── */
+const ENV_VARS = [
+  { key:"DATABASE_URL",         desc:"PostgreSQL connection string",          req:true  },
+  { key:"REDIS_URL",            desc:"Redis/Upstash connection string",       req:true  },
+  { key:"JWT_SECRET",           desc:"32+ char secret for auth tokens",       req:true  },
+  { key:"ENCRYPTION_KEY",       desc:"AES-256 key for memory at rest",        req:true  },
+  { key:"METALLIC_NODE_ID",     desc:"Unique node identifier (e.g. node-07)", req:true  },
+  { key:"NEXT_PUBLIC_APP_URL",  desc:"Your public deployment URL",            req:true  },
+  { key:"ANTHROPIC_API_KEY",    desc:"Required for Claude models",            req:true  },
+  { key:"OPENAI_API_KEY",       desc:"Required for GPT + embeddings",         req:true  },
+  { key:"PINECONE_API_KEY",     desc:"Vector memory store",                   req:false },
+  { key:"PINECONE_INDEX",       desc:"Pinecone index name",                   req:false },
+  { key:"SUPABASE_URL",         desc:"Supabase project URL",                  req:false },
+  { key:"SUPABASE_ANON_KEY",    desc:"Supabase public anon key",              req:false },
+  { key:"UPSTASH_URL",          desc:"Upstash Redis REST URL",                req:false },
+  { key:"UPSTASH_TOKEN",        desc:"Upstash Redis REST token",              req:false },
+  { key:"SMTP_HOST",            desc:"Email provider host",                   req:false },
+  { key:"SMTP_USER",            desc:"Email username",                        req:false },
+  { key:"SMTP_PASS",            desc:"Email password/API key",                req:false },
+  { key:"STRIPE_SECRET_KEY",    desc:"Stripe for billing",                    req:false },
+  { key:"STRIPE_WEBHOOK_SECRET",desc:"Stripe webhook verification",           req:false },
+  { key:"ACCESS_CODE",          desc:"Gate code (e.g. 1996)",                 req:false },
+];
+
+/* ── DEPLOY CHECKLIST ── */
+const DEPLOY_SECTIONS = [
+  { title:"Server & Runtime", icon:"🖥️", items:[
+    { label:"Node.js 20+ or Python 3.11+",   detail:"LTS version required" },
+    { label:"2 vCPU / 4GB RAM minimum",       detail:"8GB recommended for agents" },
+    { label:"SSL/TLS certificate",            detail:"Required for API & websockets" },
+    { label:"Custom domain configured",       detail:"Point DNS before deployment" },
+    { label:"Reverse proxy (nginx/Caddy)",    detail:"For load balancing" },
+  ]},
+  { title:"Database", icon:"🗄️", items:[
+    { label:"PostgreSQL 15+ provisioned",     detail:"Supabase or self-hosted" },
+    { label:"Redis 7+ provisioned",           detail:"Upstash or self-hosted" },
+    { label:"Vector DB connected",            detail:"Pinecone for memory" },
+    { label:"Database migrations run",        detail:"npm run db:migrate" },
+    { label:"Backup policy set",             detail:"Daily snapshots minimum" },
+  ]},
+  { title:"Security", icon:"🔒", items:[
+    { label:"JWT_SECRET generated (32+ chars)", detail:"openssl rand -hex 32" },
+    { label:"ENCRYPTION_KEY generated",          detail:"AES-256 for memory encryption" },
+    { label:"Rate limiting configured",          detail:"Per-user + global limits" },
+    { label:"CORS policy set",                   detail:"Allowlist your domains" },
+    { label:"Env vars in secrets manager",       detail:"Not in .env file in production" },
+  ]},
+  { title:"Services & APIs", icon:"⚡", items:[
+    { label:"Anthropic API key verified",     detail:"Test call succeeds" },
+    { label:"OpenAI API key verified",        detail:"Embeddings + completions" },
+    { label:"Email provider connected",       detail:"For auth + notifications" },
+    { label:"Stripe configured",             detail:"Webhooks registered" },
+    { label:"CDN configured for assets",     detail:"Images, fonts, static files" },
+  ]},
+  { title:"Monitoring", icon:"📊", items:[
+    { label:"Error tracking (Sentry etc)",    detail:"Catch runtime exceptions" },
+    { label:"Uptime monitoring set",          detail:"Alert on downtime" },
+    { label:"Log aggregation",                detail:"Logtail, Datadog, or similar" },
+    { label:"Performance baseline set",       detail:"P95 latency target" },
+    { label:"Alerting rules configured",      detail:"CPU, memory, error rate" },
+  ]},
+  { title:"Launch Readiness", icon:"🚀", items:[
+    { label:"Access code set (1996 or custom)", detail:"In ACCESS_CODE env var" },
+    { label:"Terms & Privacy pages live",        detail:"Required for public launch" },
+    { label:"Contact email working",             detail:"info@metallicv1.com" },
+    { label:"Smoke test all pages",              detail:"Chat, pricing, models, settings" },
+    { label:"Mobile responsive check",           detail:"Test on real devices" },
+  ]},
+];
+
+/* ── PLATFORMS ── */
+const PLATFORMS = [
+  { name:"Vercel",   note:"Frontend + API routes", best:true  },
+  { name:"Railway",  note:"Full-stack + Postgres",  best:true  },
+  { name:"Render",   note:"Docker + managed DBs",   best:false },
+  { name:"Fly.io",   note:"Edge + multi-region",    best:false },
+  { name:"AWS ECS",  note:"Enterprise scale",        best:false },
+  { name:"GCP Run",  note:"Serverless containers",  best:false },
+  { name:"Hetzner",  note:"Cheapest self-hosted",   best:false },
+  { name:"DigitalOcean", note:"Simple VPS/K8s",     best:false },
+];
+
+/* ── KEY INPUT COMPONENT ── */
+function KeyInput({ provider }) {
+  const [val, setVal] = useState('');
+  const [show, setShow] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [testing, setTesting] = useState(false);
+
+  const save = () => {
+    if (!val.trim()) return;
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  return (
+    <div className={"key-card" + (saved ? " connected" : "")}>
+      <div className="key-meta">
+        <div className="key-name">
+          {provider.name}
+          {provider.required && <span className="req-tag">Required</span>}
+          {saved && <span style={{color:"var(--em-bright)",fontSize:11,fontFamily:"var(--mono)"}}>✓ saved</span>}
+        </div>
+        <div className="key-var">{provider.env}</div>
+        <div className="key-desc">{provider.desc}</div>
+        <div className="key-models">{provider.models}</div>
+      </div>
+      <div className="key-input-row">
+        <input
+          className="key-input"
+          type={show ? "text" : "password"}
+          placeholder={provider.placeholder}
+          value={val}
+          onChange={e => setVal(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && save()}
+        />
+        <button className="icon-action" onClick={() => setShow(s => !s)}
+          style={{background:"var(--bg-1)",border:"1px solid var(--border-2)",borderRadius:6,padding:"6px 8px",color:"var(--text-mute)",cursor:"pointer",transition:"color .12s"}}
+          onMouseEnter={e=>e.target.style.color="var(--text)"}
+          onMouseLeave={e=>e.target.style.color="var(--text-mute)"}>
+          {show ? <Si.EyeOff/> : <Si.Eye/>}
+        </button>
+        <button onClick={save}
+          style={{background: val ? "var(--em-veil)" : "var(--bg-1)",border:`1px solid ${val ? "rgba(52,211,153,.3)" : "var(--border-2)"}`,borderRadius:6,padding:"6px 10px",color: val ? "var(--em-bright)" : "var(--text-mute)",cursor:"pointer",fontFamily:"var(--mono)",fontSize:10,letterSpacing:".08em",whiteSpace:"nowrap",transition:"all .12s"}}>
+          {saved ? "Saved ✓" : "Save"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ── CHECKLIST ITEM ── */
+function CheckItem({ item }) {
+  const [done, setDone] = useState(false);
+  return (
+    <div className="check-item">
+      <div className={"check-box" + (done ? " done" : "")} onClick={() => setDone(d => !d)}>
+        {done && <Si.Check/>}
+      </div>
+      <div>
+        <b style={{textDecoration: done ? "line-through" : "none", opacity: done ? .5 : 1}}>{item.label}</b>
+        <div style={{fontSize:11,color:"var(--text-mute)",fontFamily:"var(--mono)",marginTop:2}}>{item.detail}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ── MCP CARD ── */
+function McpCard({ c }) {
+  const [connected, setConnected] = useState(false);
+  return (
+    <div className={"mcp-card" + (connected ? " active" : "")} onClick={() => setConnected(v => !v)}>
+      <div style={{display:"flex",alignItems:"center",gap:12}}>
+        <div className="mcp-icon">{c.icon}</div>
+        <div>
+          <div className="mcp-name">{c.name}</div>
+          <div className="mcp-cat">{c.cat}</div>
+        </div>
+      </div>
+      <div className="mcp-desc">{c.desc}</div>
+      <div className="mcp-footer">
+        <div style={{fontFamily:"var(--mono)",fontSize:9,color:"var(--text-mute)",letterSpacing:".04em",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:160}}>{c.pkg}</div>
+        <button className={"mcp-connect-btn" + (connected ? " active" : "")}
+          onClick={e => { e.stopPropagation(); setConnected(v => !v); }}>
+          {connected ? "Connected ✓" : "Connect"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ── NAV TABS ── */
+const TABS = [
+  { id:"keys",    label:"API Keys",           icon:<Si.Key/>,    badge:null    },
+  { id:"mcp",     label:"MCP Connectors",     icon:<Si.Plug/>,   badge:"18"   },
+  { id:"deploy",  label:"Backend & Deploy",   icon:<Si.Server/>, badge:null    },
+  { id:"env",     label:"Environment Vars",   icon:<Si.Env/>,    badge:null    },
+];
+
+function SettingsPage() {
+  const [tab, setTab] = useState("keys");
+
+  return (
+    <>
+      <TopNav active="settings.html"/>
+      <div className="settings-layout">
+
+        {/* SIDE NAV */}
+        <nav className="settings-nav">
+          <div className="sn-label">// Configuration</div>
+          {TABS.map(t => (
+            <div key={t.id} className={"sn-item" + (tab === t.id ? " on" : "")} onClick={() => setTab(t.id)}>
+              {t.icon} {t.label}
+              {t.badge && <span className={"sn-badge" + (t.id==="deploy" ? " warn" : "")}>{t.badge}</span>}
+            </div>
+          ))}
+          <div className="sn-label" style={{marginTop:16}}>// Quick Links</div>
+          {[
+            { href:"chat.html",     label:"Chat Interface"  },
+            { href:"agents.html",   label:"Agent Hub"       },
+            { href:"pricing.html",  label:"Pricing"         },
+            { href:"models.html",   label:"Model Matrix"    },
+          ].map(l => (
+            <a key={l.href} href={l.href} className="sn-item">{l.label}</a>
+          ))}
+        </nav>
+
+        {/* CONTENT */}
+        <div className="settings-content">
+
+          {/* ── API KEYS ── */}
+          {tab === "keys" && (
+            <div>
+              <div className="s-section-head">
+                <div>
+                  <h2>API Keys</h2>
+                  <p>// BYOK · your keys, your bills, our routing logic on top</p>
+                </div>
+              </div>
+              <p style={{fontSize:13,color:"var(--text-dim)",marginBottom:24,lineHeight:1.6}}>
+                Keys are stored encrypted in your browser session. For production, set them as environment variables on your server — never commit them to code.
+              </p>
+              {API_PROVIDERS.map(group => (
+                <div key={group.cat}>
+                  <div className="key-group-label">{group.cat}</div>
+                  {group.providers.map(p => <KeyInput key={p.env} provider={p} />)}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* ── MCP CONNECTORS ── */}
+          {tab === "mcp" && (
+            <div>
+              <div className="s-section-head">
+                <div>
+                  <h2>MCP Connectors</h2>
+                  <p>// Model Context Protocol · connect apps to agent workflows</p>
+                </div>
+              </div>
+              <p style={{fontSize:13,color:"var(--text-dim)",marginBottom:8,lineHeight:1.6}}>
+                MCP servers give your agents direct access to external tools and data. Install via npm and configure in your <code style={{fontFamily:"var(--mono)",color:"var(--em-bright)",fontSize:12}}>mcp.config.json</code>.
+              </p>
+              <div style={{background:"var(--bg-1)",border:"1px solid var(--border)",borderRadius:8,padding:"12px 16px",marginBottom:24,fontFamily:"var(--mono)",fontSize:12,color:"var(--text-dim)"}}>
+                <span style={{color:"var(--text-mute)"}}>$</span> <span style={{color:"var(--em-bright)"}}>npm install</span> {"@modelcontextprotocol/server-github @modelcontextprotocol/server-slack ..."}
+              </div>
+              <div className="mcp-grid">
+                {MCP_CONNECTORS.map(c => <McpCard key={c.name} c={c}/>)}
+              </div>
+            </div>
+          )}
+
+          {/* ── DEPLOY ── */}
+          {tab === "deploy" && (
+            <div>
+              <div className="s-section-head">
+                <div>
+                  <h2>Backend & Deploy</h2>
+                  <p>// Pre-launch checklist · tick everything before going live</p>
+                </div>
+              </div>
+
+              <div className="key-group-label">Recommended Platforms</div>
+              <div className="platform-grid" style={{marginBottom:36}}>
+                {PLATFORMS.map(p => (
+                  <div key={p.name} className="platform-card">
+                    <div className="pname">{p.name}{p.best && <span style={{marginLeft:6,fontSize:9,color:"var(--em-bright)",fontFamily:"var(--mono)",letterSpacing:".06em"}}>★ best</span>}</div>
+                    <div className="pnote">{p.note}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="key-group-label">Launch Checklist</div>
+              <div className="deploy-grid">
+                {DEPLOY_SECTIONS.map(s => (
+                  <div key={s.title} className="deploy-card">
+                    <h3><span>{s.icon}</span>{s.title}</h3>
+                    {s.items.map((item, i) => <CheckItem key={i} item={item}/>)}
+                  </div>
+                ))}
+              </div>
+
+              <div style={{marginTop:32,background:"linear-gradient(150deg,#081a12,#04090f)",border:"1px solid rgba(52,211,153,.22)",borderRadius:12,padding:"24px 28px"}}>
+                <div className="key-group-label" style={{marginTop:0}}>Architecture Stack</div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:8}}>
+                  {[
+                    ["Frontend","Next.js 15 / React 18"],
+                    ["API Layer","Next.js API Routes / FastAPI"],
+                    ["Database","PostgreSQL 15 + Supabase"],
+                    ["Cache","Redis via Upstash"],
+                    ["Vector Memory","Pinecone serverless"],
+                    ["Auth","JWT + bcrypt / Supabase Auth"],
+                    ["File Storage","Supabase Storage / S3"],
+                    ["Queue","BullMQ / Upstash QStash"],
+                    ["Realtime","WebSocket / Supabase Realtime"],
+                    ["Monitoring","Sentry + Logtail"],
+                  ].map(([k,v]) => (
+                    <div key={k} style={{display:"flex",justifyContent:"space-between",padding:"8px 0",borderBottom:"1px solid var(--border)",fontSize:12}}>
+                      <span style={{fontFamily:"var(--mono)",color:"var(--text-mute)",fontSize:11}}>{k}</span>
+                      <span style={{color:"var(--text-dim)"}}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── ENV VARS ── */}
+          {tab === "env" && (
+            <div>
+              <div className="s-section-head">
+                <div>
+                  <h2>Environment Variables</h2>
+                  <p>// All vars needed for full deployment · copy to .env or secrets manager</p>
+                </div>
+              </div>
+
+              <div style={{background:"var(--bg-1)",border:"1px solid var(--border)",borderRadius:8,padding:"12px 16px",marginBottom:20,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                <span style={{fontFamily:"var(--mono)",fontSize:11,color:"var(--text-mute)"}}>Copy all required vars as .env template</span>
+                <button
+                  style={{fontFamily:"var(--mono)",fontSize:10,letterSpacing:".08em",padding:"6px 12px",background:"var(--em-veil)",border:"1px solid rgba(52,211,153,.25)",borderRadius:6,color:"var(--em-bright)",cursor:"pointer"}}
+                  onClick={() => {
+                    const text = ENV_VARS.filter(e => e.req).map(e => `${e.key}=`).join('\n');
+                    navigator.clipboard?.writeText(text);
+                  }}>
+                  <Si.Copy/> Copy Required
+                </button>
+              </div>
+
+              <div className="env-table">
+                <div className="env-row head">
+                  <div>Variable</div>
+                  <div>Description</div>
+                  <div style={{textAlign:"right"}}>Required</div>
+                </div>
+                {ENV_VARS.map(e => (
+                  <div key={e.key} className="env-row">
+                    <div className="env-key">{e.key}</div>
+                    <div className="env-desc">{e.desc}</div>
+                    <div className={"env-req " + (e.req ? "y" : "n")}>{e.req ? "YES" : "optional"}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{marginTop:28,padding:"20px 24px",background:"var(--bg-1)",border:"1px solid var(--border)",borderRadius:10}}>
+                <div className="key-group-label" style={{marginTop:0}}>Package Dependencies</div>
+                <div style={{fontFamily:"var(--mono)",fontSize:12,color:"var(--text-dim)",lineHeight:2}}>
+                  {[
+                    "next@15 react@18 react-dom@18",
+                    "openai anthropic @google/generative-ai",
+                    "groq-sdk @mistralai/mistralai",
+                    "@pinecone-database/pinecone",
+                    "@supabase/supabase-js @upstash/redis",
+                    "stripe bullmq ioredis",
+                    "bcryptjs jsonwebtoken",
+                    "zod prisma @prisma/client",
+                    "nodemailer @modelcontextprotocol/sdk",
+                  ].map((line, i) => (
+                    <div key={i} style={{padding:"4px 0",borderBottom:"1px solid var(--border)"}}>
+                      <span style={{color:"var(--text-mute)"}}>npm i </span>
+                      <span style={{color:"var(--em-bright)"}}>{line}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<SettingsPage/>);
+</script>
+</body>
+</html>

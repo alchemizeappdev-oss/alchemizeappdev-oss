@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Coder — Metallic.V1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+.coder-layout { display:grid; grid-template-columns:200px 1fr 300px; height:calc(100vh - var(--nav-h)); margin-top:var(--nav-h); }
+.file-tree { background:var(--bg-1); border-right:1px solid var(--border); overflow-y:auto; padding:10px 4px; font-family:var(--mono); font-size:12px; }
+.ft-node { display:flex; align-items:center; gap:8px; padding:5px 12px; color:var(--text-dim); cursor:pointer; border-radius:4px; }
+.ft-node:hover { color:var(--text); background:var(--surface); }
+.ft-node.active { color:var(--em-bright); background:var(--em-veil); }
+.ft-node.dir { color:var(--text-mute); }
+.ft-node.i1 { padding-left:24px; }
+.ft-node.i2 { padding-left:36px; }
+.ft-node.i3 { padding-left:48px; }
+.editor-area { display:flex; flex-direction:column; background:var(--bg-1); min-width:0; }
+.editor-tabs { display:flex; border-bottom:1px solid var(--border); background:var(--surface); overflow-x:auto; }
+.editor-tab { display:flex; align-items:center; gap:8px; padding:10px 16px; font-family:var(--mono); font-size:11px; color:var(--text-mute); border-right:1px solid var(--border); cursor:pointer; white-space:nowrap; flex-shrink:0; }
+.editor-tab.on { color:var(--text); background:var(--bg-1); border-bottom:1px solid var(--bg-1); margin-bottom:-1px; }
+.editor-tab .mod-dot { width:6px; height:6px; border-radius:50%; background:var(--em); flex-shrink:0; }
+.code-area { flex:1; overflow:auto; padding:20px 0; }
+.code-line { display:flex; gap:20px; padding:0 20px; line-height:1.75; font-family:var(--mono); font-size:12.5px; }
+.code-line:hover { background:rgba(255,255,255,.02); }
+.code-line.hl { background:rgba(52,211,153,.04); border-left:2px solid var(--em); padding-left:18px; }
+.ln-num { color:var(--text-faint); user-select:none; min-width:28px; text-align:right; flex-shrink:0; }
+.assist-panel { background:var(--bg-1); border-left:1px solid var(--border); display:flex; flex-direction:column; }
+.ap-head { padding:12px 14px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.14em; color:var(--text-mute); }
+.ap-body { flex:1; padding:14px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; font-size:13px; color:var(--text-dim); line-height:1.6; }
+.ap-foot { padding:10px; border-top:1px solid var(--border); display:flex; gap:6px; }
+.status-bar { height:26px; background:var(--bg); border-top:1px solid var(--border); display:flex; align-items:center; gap:20px; padding:0 14px; font-family:var(--mono); font-size:10px; color:var(--text-faint); }
+.status-bar .s-em { color:var(--em-bright); }
+@media(max-width:1100px) { .coder-layout { grid-template-columns:180px 1fr; } .assist-panel { display:none; } }
+@media(max-width:720px)  { .coder-layout { grid-template-columns:1fr; } .file-tree { display:none; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+const { useState, useRef, useEffect, useCallback } = React;
+
+const FILES = [
+  { name:"metallic/", cls:"dir" },
+  { name:"core/", cls:"dir i1" },
+  { name:"agent.ts", cls:"i2", id:"agent" },
+  { name:"memory.ts", cls:"i2", id:"memory" },
+  { name:"modes.ts", cls:"i2", id:"modes" },
+  { name:"api/", cls:"dir i1" },
+  { name:"routes.ts", cls:"i2", id:"routes" },
+  { name:"auth.ts", cls:"i2", id:"auth" },
+  { name:"ui/", cls:"dir i1" },
+  { name:"shell.tsx", cls:"i2", id:"shell" },
+  { name:"chat.tsx", cls:"i2", id:"chat" },
+  { name:"package.json", cls:"i1", id:"pkg" },
+  { name:"README.md", cls:"i1", id:"readme" },
+];
+
+const CODE = {
+  agent: [
+    [1,false, <><span className="tk-c">// metallic.v1 — cognitive agent core</span></>],
+    [2,false, <><span className="tk-k">import</span> {`{ `}<span className="tk-t">Mode</span>{`, `}<span className="tk-t">Memory</span>{`, `}<span className="tk-t">Thought</span>{` }`} <span className="tk-k">from</span> <span className="tk-s">"./core"</span>;</>],
+    [3,false, <></>],
+    [4,false, <><span className="tk-k">export class</span> <span className="tk-t">Agent</span> {`{`}</>],
+    [5,false, <>{"  "}<span className="tk-k">private</span> mem: <span className="tk-t">Memory</span>;</>],
+    [6,false, <>{"  "}<span className="tk-k">private</span> mode: <span className="tk-t">Mode</span> = <span className="tk-s">"analyst"</span>;</>],
+    [7,false, <></>],
+    [8,true,  <>{"  "}<span className="tk-k">async</span> <span className="tk-fn">respond</span>(input: <span className="tk-t">string</span>): <span className="tk-t">Promise</span>&lt;<span className="tk-t">string</span>&gt; {`{`}</>],
+    [9,false, <>{"    "}<span className="tk-k">if</span> (!input?.trim()) <span className="tk-k">return</span> <span className="tk-s">""</span>;</>],
+    [10,false,<>{"    "}<span className="tk-k">const</span> ctx = <span className="tk-k">await</span> <span className="tk-k">this</span>.mem.<span className="tk-fn">recall</span>(input);</>],
+    [11,false,<>{"    "}<span className="tk-k">const</span> thought = <span className="tk-k">await</span> <span className="tk-k">this</span>.<span className="tk-fn">reflect</span>(input, ctx);</>],
+    [12,false,<>{"    "}<span className="tk-k">return</span> thought.<span className="tk-fn">withTone</span>(<span className="tk-k">this</span>.mode);</>],
+    [13,false,<>{"  }"}</>],
+    [14,false,<></>],
+    [15,false,<>{"  "}<span className="tk-fn">setMode</span>(m: <span className="tk-t">Mode</span>) {`{ `}<span className="tk-k">this</span>.mode = m; {`}`}</>],
+    [16,false,<>{"  "}<span className="tk-k">private async</span> <span className="tk-fn">reflect</span>(i: <span className="tk-t">string</span>, ctx: <span className="tk-t">Context</span>) {`{`}</>],
+    [17,false,<>{"    "}<span className="tk-k">return</span> <span className="tk-k">await</span> <span className="tk-fn">llm</span>(i, ctx, <span className="tk-k">this</span>.mode);</>],
+    [18,false,<>{"  }"}</>],
+    [19,false,<>{`}`}</>],
+    [20,false,<></>],
+    [21,false,<><span className="tk-k">export const</span> v1 = <span className="tk-k">new</span> <span className="tk-t">Agent</span>();</>],
+  ],
+  memory: [
+    [1,false, <><span className="tk-c">// memory.ts — three-layer lattice</span></>],
+    [2,false, <><span className="tk-k">export type</span> <span className="tk-t">Layer</span> = <span className="tk-s">"ephemeral"</span> | <span className="tk-s">"episodic"</span> | <span className="tk-s">"semantic"</span>;</>],
+    [3,false, <></>],
+    [4,false, <><span className="tk-k">export class</span> <span className="tk-t">Memory</span> {`{`}</>],
+    [5,true,  <>{"  "}<span className="tk-k">async</span> <span className="tk-fn">recall</span>(q: <span className="tk-t">string</span>, layers: <span className="tk-t">Layer</span>[] = [<span className="tk-s">"episodic"</span>]) {`{`}</>],
+    [6,false, <>{"    "}<span className="tk-k">const</span> vecs = <span className="tk-k">await</span> <span className="tk-fn">embed</span>(q);</>],
+    [7,false, <>{"    "}<span className="tk-k">return</span> <span className="tk-k">await</span> db.<span className="tk-fn">search</span>(vecs, {`{ `}layers{` }`});</>],
+    [8,false, <>{"  }"}</>],
+    [9,false, <>{"  "}<span className="tk-k">async</span> <span className="tk-fn">store</span>(node: <span className="tk-t">MemNode</span>) {`{`}</>],
+    [10,false,<>{"    "}<span className="tk-k">await</span> db.<span className="tk-fn">upsert</span>(node);</>],
+    [11,false,<>{"    "}<span className="tk-k">await</span> <span className="tk-fn">reindex</span>(node.layer);</>],
+    [12,false,<>{"  }"}</>],
+    [13,false,<>{`}`}</>],
+  ],
+};
+
+function CoderPage() {
+  const [file, setFile] = useState("agent");
+  const [assistMsg, setAssistMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [reply, setReply] = useState("");
+  const codeData = CODE[file] || CODE.agent;
+
+  const ask = useCallback(async (q) => {
+    setBusy(true); setReply("");
+    try {
+      const r = await window.claude.complete(
+        `You are V1 Coder assistant. The user is viewing ${file}.ts. Answer in under 60 words, be precise. They ask: ${q}`
+      );
+      setReply(r);
+    } catch { setReply("Connection interrupted."); }
+    setBusy(false);
+  }, [file]);
+
+  return (
+    <>
+      <TopNav active="coder.html"/>
+      <div className="coder-layout">
+        {/* File tree */}
+        <div className="file-tree">
+          {FILES.map((f,i)=>(
+            <div key={i}
+              className={"ft-node "+(f.cls||"")+(f.id&&file===f.id?" active":"")}
+              onClick={()=>f.id&&setFile(f.id)}>
+              {f.cls?.includes("dir") ? "📁" : "📄"} {f.name}
+            </div>
+          ))}
+        </div>
+
+        {/* Editor */}
+        <div className="editor-area">
+          <div className="editor-tabs">
+            <div className="editor-tab on"><I.file/>{file}.ts <span className="mod-dot"/></div>
+            <div className="editor-tab"><I.file/>memory.ts</div>
+          </div>
+          <div className="code-area">
+            {codeData.map(([n,hl,code])=>(
+              <div key={n} className={"code-line"+(hl?" hl":"")}>
+                <span className="ln-num">{n}</span>
+                <span>{code}</span>
+              </div>
+            ))}
+          </div>
+          <div className="status-bar">
+            <span className="s-em">● V1 Coder active</span>
+            <span>{file}.ts</span>
+            <span>TypeScript</span>
+            <span>UTF-8</span>
+            <span style={{marginLeft:"auto"}}>Ln 8, Col 42</span>
+          </div>
+        </div>
+
+        {/* Assist panel */}
+        <div className="assist-panel">
+          <div className="ap-head"><I.spark/> V1 Coder</div>
+          <div className="ap-body">
+            {!reply && !busy && (
+              <>
+                <div>Reviewing <code style={{fontFamily:"var(--mono)",color:"var(--em-bright)",fontSize:11}}>{file}.ts</code> — 2 suggestions ready.</div>
+                <div className="diff-card">
+                  <div className="diff-h">{file}.ts · line 8</div>
+                  <span className="diff-rem">async respond(input: string) {`{`}</span>
+                  <span className="diff-add">async respond(input: string) {`{`}</span>
+                  <span className="diff-add">{"  "}if (!input?.trim()) return "";</span>
+                </div>
+                <div>Detected: <b style={{color:"var(--text)"}}>3 unused imports</b> in memory.ts</div>
+                <div style={{marginTop:8}}>
+                  <div style={{fontFamily:"var(--mono)",fontSize:10,textTransform:"uppercase",letterSpacing:"0.12em",color:"var(--text-mute)",marginBottom:10}}>Ask V1 Coder</div>
+                  {["Explain this function","Find edge cases","Optimize for speed","Write tests"].map(q=>(
+                    <button key={q} className="wp" style={{display:"block",width:"100%",textAlign:"left",marginBottom:6}} onClick={()=>ask(q)}>{q}</button>
+                  ))}
+                </div>
+              </>
+            )}
+            {busy && <span className="thinking"><span/><span/><span/></span>}
+            {reply && <div style={{whiteSpace:"pre-wrap"}}>{reply}</div>}
+          </div>
+          <div className="ap-foot">
+            <div className="compose-box" style={{flex:1,padding:"6px 10px"}}>
+              <textarea rows={1} placeholder="Ask about this code…" style={{flex:1,background:"transparent",border:"none",outline:"none",color:"var(--text)",fontFamily:"inherit",fontSize:13,resize:"none"}}
+                onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask(e.target.value);e.target.value="";}}}/>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// Mini icon shim
+const Ic = { file: ()=><I.file/>, spark: ()=><I.modes/> };
+function CoderI({ n }) { const C = I[n]||I.file; return <C/>; }
+
+ReactDOM.createRoot(document.getElementById("root")).render(<CoderPage/>);
+</script>
+</body>
+</html>

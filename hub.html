@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Developer Hub — Metallic.V1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+.hub-layout { display:grid; grid-template-columns:230px 1fr; height:calc(100vh - var(--nav-h)); margin-top:var(--nav-h); overflow:hidden; }
+.hub-content { overflow-y:auto; background:var(--bg-1); padding:28px; display:flex; flex-direction:column; gap:20px; }
+.hub-topbar { display:flex; align-items:center; gap:12px; margin-bottom:4px; }
+.hub-topbar h2 { font-size:20px; font-weight:600; color:var(--text); }
+.panel-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); overflow:hidden; }
+.panel-header { padding:12px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+.panel-header h4 { font-size:13px; font-weight:600; color:var(--text); flex:1; }
+.live-badge { font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.1em; padding:3px 8px; border-radius:999px; color:var(--em-bright); background:var(--em-veil); border:1px solid rgba(52,211,153,.25); display:inline-flex; align-items:center; gap:6px; }
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+@keyframes countUp { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+.kpi-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:20px; animation:countUp .4s ease forwards; }
+.kpi-label { font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.12em; color:var(--text-mute); margin-bottom:8px; }
+.kpi-val { font-size:32px; font-weight:300; letter-spacing:-.03em; color:var(--text); display:flex; align-items:baseline; gap:6px; }
+.kpi-delta { font-size:11px; font-family:var(--mono); color:var(--em-bright); }
+.kpi-spark { margin-top:10px; height:32px; }
+@media(max-width:900px) { .hub-layout{grid-template-columns:1fr} .two-col{grid-template-columns:1fr} .three-col{grid-template-columns:1fr 1fr} }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+const { useState, useEffect } = React;
+
+function AnimCount({ target, suffix="" }) {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    let start = 0;
+    const steps = 40;
+    const inc = target / steps;
+    const id = setInterval(() => {
+      start += inc;
+      if (start >= target) { setVal(target); clearInterval(id); }
+      else setVal(Math.floor(start));
+    }, 18);
+    return () => clearInterval(id);
+  }, [target]);
+  return <span>{val.toLocaleString()}{suffix}</span>;
+}
+
+const EP_DATA = [
+  { method:"POST", path:"/v1/messages",        lat:"142ms", calls:"18,420", status:"ok"   },
+  { method:"GET",  path:"/v1/memory/recall",   lat:"38ms",  calls:"9,200",  status:"ok"   },
+  { method:"POST", path:"/v1/agents",          lat:"44ms",  calls:"820",    status:"ok"   },
+  { method:"PUT",  path:"/v1/agents/:id",      lat:"22ms",  calls:"440",    status:"ok"   },
+  { method:"GET",  path:"/v1/snapshots",       lat:"28ms",  calls:"180",    status:"ok"   },
+  { method:"POST", path:"/v1/modes/switch",    lat:"12ms",  calls:"3,210",  status:"ok"   },
+  { method:"DEL",  path:"/v1/memory/:id",      lat:"18ms",  calls:"60",     status:"warn" },
+];
+
+const EVENTS = [
+  { t:"00:14:28", l:"ok",   m:"agent.completed · Morning Brief · 218 words" },
+  { t:"00:14:22", l:"info", m:"snapshot.created · build-0421 · 2.4GB" },
+  { t:"00:13:08", l:"ok",   m:"agent.deployed · inbox-triage · node-07" },
+  { t:"00:12:44", l:"info", m:"byok.linked · provider: cerebras · 2 models" },
+  { t:"00:11:02", l:"warn", m:"rate.near-limit · 92% of daily quota" },
+  { t:"00:09:48", l:"ok",   m:"mode.switched · analyst → architect" },
+  { t:"00:08:30", l:"info", m:"memory.indexed · 42 new nodes · episodic" },
+  { t:"00:07:14", l:"ok",   m:"webhook.received · stripe:charge.succeeded $2,400" },
+];
+
+function HubPage() {
+  const [range, setRange] = useState("24h");
+  return (
+    <>
+      <TopNav active="hub.html"/>
+      <div className="hub-layout">
+        <AppSidebar active="hub.html"/>
+        <div className="hub-content">
+          <div className="hub-topbar">
+            <h2>Developer Hub</h2>
+            <div style={{marginLeft:"auto",display:"flex",gap:8}}>
+              {["1h","24h","7d","30d"].map(r=>(
+                <button key={r} className={"tiny-btn"+(range===r?" em":"")} onClick={()=>setRange(r)}>{r}</button>
+              ))}
+              <button className="tiny-btn em">Live</button>
+            </div>
+          </div>
+
+          {/* KPIs */}
+          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:14}}>
+            {[
+              { label:"Requests · 24h",  val:48200,  suffix:"",  delta:"+12.4%", data:[12,18,15,22,28,24,32,30,38,42,40,48] },
+              { label:"P50 Latency",      val:142,    suffix:"ms",delta:"-8ms",   data:[180,172,168,160,155,150,148,145,144,142,140,142] },
+              { label:"Tokens / sec",     val:2418,   suffix:"",  delta:"+4.1%",  data:[2100,2200,2150,2300,2280,2350,2400,2380,2420,2400,2410,2418] },
+              { label:"Error rate",       val:0,      suffix:".02%",delta:"stable",data:[5,4,3,4,2,3,2,2,3,2,2,2] },
+            ].map((k,i)=>(
+              <div key={i} className="kpi-card" style={{animationDelay:`${i*0.08}s`}}>
+                <div className="kpi-label">{k.label}</div>
+                <div className="kpi-val">
+                  {k.suffix === ".02%" ? <span>0.02%</span> : <AnimCount target={k.val} suffix={k.suffix}/>}
+                  <span className="kpi-delta">{k.delta}</span>
+                </div>
+                <div className="kpi-spark"><Spark data={k.data} h={32}/></div>
+              </div>
+            ))}
+          </div>
+
+          <div className="two-col">
+            {/* Endpoints */}
+            <div className="panel-card">
+              <div className="panel-header">
+                <h4>Endpoints</h4>
+                <span className="live-badge"><span className="live-dot"/>Live</span>
+                <button className="tiny-btn" style={{marginLeft:"auto"}}>Filter</button>
+              </div>
+              <div>
+                {EP_DATA.map((e,i)=>(
+                  <div key={i} className="ep-row">
+                    <span className={"method "+e.method}>{e.method}</span>
+                    <span className="ep-path">{e.path}</span>
+                    <span className="ep-lat">{e.lat}</span>
+                    <span className="ep-status" style={{color:e.status==="warn"?"#fbbf24":"var(--em-bright)"}}>
+                      ● {e.calls}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Activity */}
+            <div className="panel-card">
+              <div className="panel-header">
+                <h4>Activity</h4>
+                <span className="live-badge"><span className="live-dot"/>Streaming</span>
+              </div>
+              <div style={{padding:"8px 0"}}>
+                {EVENTS.map((e,i)=>(
+                  <div key={i} className={"t-line "+e.l} style={{padding:"7px 18px"}}>
+                    <span className="t-ts">{e.t}</span>
+                    <span className="t-lvl">{e.l.toUpperCase()}</span>
+                    <span className="t-msg">{e.m}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* System health */}
+          <div className="panel-card">
+            <div className="panel-header">
+              <h4>System health</h4>
+              <span className="live-badge"><span className="live-dot"/>All systems operational</span>
+            </div>
+            <div style={{padding:"16px 20px",display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12}}>
+              {[
+                { name:"Metallic Core API",   lat:"142ms",  up:"99.98%", status:"ok"   },
+                { name:"Memory Lattice",       lat:"38ms",   up:"99.99%", status:"ok"   },
+                { name:"Agent Runtime",        lat:"44ms",   up:"99.95%", status:"ok"   },
+                { name:"Vector Index",         lat:"22ms",   up:"99.99%", status:"ok"   },
+                { name:"BYOK Router",          lat:"12ms",   up:"100%",   status:"ok"   },
+                { name:"IDE Bridge",           lat:"28ms",   up:"99.90%", status:"warn" },
+              ].map((s,i)=>(
+                <div key={i} style={{background:"var(--surface-2)",border:"1px solid var(--border-2)",borderRadius:"var(--r-md)",padding:"14px"}}>
+                  <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
+                    <span style={{width:7,height:7,borderRadius:"50%",background:s.status==="ok"?"var(--em)":"#fbbf24",boxShadow:s.status==="ok"?"0 0 8px var(--em-glow)":"0 0 8px rgba(251,191,36,.4)",flexShrink:0}}/>
+                    <span style={{fontSize:12,fontWeight:500,color:"var(--text)"}}>{s.name}</span>
+                  </div>
+                  <div style={{display:"flex",justifyContent:"space-between",fontFamily:"var(--mono)",fontSize:11,color:"var(--text-mute)"}}>
+                    <span>{s.lat}</span><span style={{color:"var(--em-bright)"}}>{s.up}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Token usage bar */}
+          <div className="panel-card">
+            <div className="panel-header"><h4>Token usage · today</h4></div>
+            <div style={{padding:"18px 20px"}}>
+              {[
+                { label:"Metallic Core",   used:18420, total:50000, color:"var(--em-bright)" },
+                { label:"Claude Opus 4.5", used:6200,  total:20000, color:"#60a5fa" },
+                { label:"GPT-5 Turbo",     used:3800,  total:10000, color:"#fbbf24" },
+                { label:"Gemini 3 Pro",    used:1200,  total:10000, color:"#c084fc" },
+              ].map((t,i)=>(
+                <div key={i} style={{marginBottom:14}}>
+                  <div style={{display:"flex",justifyContent:"space-between",fontFamily:"var(--mono)",fontSize:11,color:"var(--text-mute)",marginBottom:6}}>
+                    <span style={{color:"var(--text)"}}>{t.label}</span>
+                    <span>{t.used.toLocaleString()} / {t.total.toLocaleString()}</span>
+                  </div>
+                  <div style={{height:6,background:"var(--border-2)",borderRadius:4,overflow:"hidden"}}>
+                    <div style={{height:"100%",width:`${(t.used/t.total*100).toFixed(1)}%`,background:t.color,borderRadius:4,transition:"width 1s ease"}}/>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<HubPage/>);
+</script>
+</body>
+</html>

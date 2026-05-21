@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Remote Agents — Metallic.V1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+.agents-page { display:grid; grid-template-columns:280px 1fr; height:calc(100vh - var(--nav-h)); margin-top:var(--nav-h); }
+.agents-sidebar { background:var(--bg-1); border-right:1px solid var(--border); display:flex; flex-direction:column; }
+.ag-head { padding:16px 16px 12px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+.ag-head h3 { font-size:13px; font-weight:600; color:var(--text); flex:1; }
+.agent-list { flex:1; overflow-y:auto; }
+.ag-body { flex:1; display:flex; flex-direction:column; background:var(--bg-1); min-width:0; overflow:hidden; }
+.ag-toolbar {
+  padding:12px 20px; border-bottom:1px solid var(--border); background:var(--surface);
+  display:flex; align-items:center; gap:12px;
+}
+.ag-main { flex:1; display:grid; grid-template-rows:1fr 260px; min-height:0; }
+.graph-zone { position:relative; overflow:hidden; }
+.log-zone { border-top:1px solid var(--border); background:var(--bg); padding:0; }
+.log-inner { height:100%; overflow-y:auto; padding:14px 20px; font-family:var(--mono); font-size:11.5px; line-height:1.7; }
+
+/* Node graph styles */
+.node-g { cursor:pointer; }
+.node-g:hover .node-rect { filter:brightness(1.3); }
+.node-label { font-family:"JetBrains Mono","Space Grotesk",sans-serif; font-size:11px; fill:#e2e8f0; font-weight:500; }
+.node-sub { font-family:"JetBrains Mono",monospace; font-size:9px; fill:#3d5068; }
+
+/* animated packet */
+@keyframes flow { 0%{stroke-dashoffset:200} 100%{stroke-dashoffset:0} }
+.flow-path { stroke-dasharray:6 6; animation:flow 1.8s linear infinite; }
+.flow-path-2 { stroke-dasharray:6 6; animation:flow 2.4s linear infinite; }
+.flow-path-3 { stroke-dasharray:6 6; animation:flow 1.4s linear infinite; }
+
+@keyframes nodePulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+.pulse-ring { animation:nodePulse 2.2s ease-in-out infinite; }
+
+@media(max-width:900px) { .agents-page { grid-template-columns:1fr; } .agents-sidebar { display:none; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+const { useState, useEffect, useRef } = React;
+
+const AGENTS = [
+  { id:1, name:"Morning Brief",   sub:"0700 daily · all sources", status:"live",  prog:64  },
+  { id:2, name:"Inbox Triage",    sub:"every 15m · classify+draft",status:"live",  prog:88  },
+  { id:3, name:"Stripe Watcher",  sub:"live · alert on $5K+ events",status:"live", prog:100 },
+  { id:4, name:"Weekly Recap",    sub:"fri 1700 · investor digest",  status:"idle", prog:0   },
+  { id:5, name:"Doc Indexer",     sub:"on push · embed docs/*",      status:"idle", prog:0   },
+  { id:6, name:"CRM Sync",        sub:"hourly · Notion↔HubSpot",     status:"live", prog:42  },
+];
+
+const LOGS = [
+  {t:"00:14:21",l:"cmd",  m:"agent.run --name='Morning Brief' --mode=analyst"},
+  {t:"00:14:21",l:"info", m:"Connecting to memory.lattice ..."},
+  {t:"00:14:22",l:"ok",   m:"Memory loaded · 1,248 nodes · 0.38s"},
+  {t:"00:14:22",l:"info", m:"Fetching inbox.gmail · 38 new threads"},
+  {t:"00:14:23",l:"info", m:"Fetching calendar.cal · 5 events"},
+  {t:"00:14:24",l:"info", m:"Fetching stripe.live · $14,220 MRR"},
+  {t:"00:14:25",l:"info", m:"Fetching linear.issues · 7 open P0"},
+  {t:"00:14:26",l:"info", m:"V1 Core composing brief · mode: analyst"},
+  {t:"00:14:28",l:"ok",   m:"Brief assembled · 218 words · 1,847 tokens"},
+  {t:"00:14:28",l:"info", m:"Dispatching → sms:+1415 · email:you@domain · zo-mobile"},
+  {t:"00:14:29",l:"ok",   m:"Delivered · 3 channels acknowledged"},
+  {t:"00:14:29",l:"warn", m:"1 thread flagged for human review · linear://MV1-48"},
+  {t:"00:14:30",l:"cmd",  m:"agent.sleep --until=tomorrow_0700"},
+];
+
+/* ── Animated Node Graph ── */
+function NodeGraph() {
+  const [tick, setTick] = useState(0);
+  useEffect(() => { const id = setInterval(()=>setTick(t=>t+1),40); return()=>clearInterval(id); },[]);
+
+  // Layout: 5 columns
+  const W = 900, H = 420;
+  const nodes = [
+    // Triggers (col 1)
+    { id:"t1", x:80,  y:100, label:"0700 Daily",    sub:"cron trigger",   type:"trigger", color:"#f0a500" },
+    { id:"t2", x:80,  y:220, label:"Stripe Event",  sub:"webhook",        type:"trigger", color:"#f0a500" },
+    { id:"t3", x:80,  y:340, label:"Push to main",  sub:"git webhook",    type:"trigger", color:"#f0a500" },
+    // Router (col 2)
+    { id:"r1", x:250, y:100, label:"Inbox Gmail",   sub:"38 threads",     type:"source",  color:"#60a5fa" },
+    { id:"r2", x:250, y:220, label:"Linear Issues", sub:"7 open P0s",     type:"source",  color:"#60a5fa" },
+    { id:"r3", x:250, y:340, label:"Docs Embed",    sub:"vector index",   type:"source",  color:"#60a5fa" },
+    // Brain (col 3)
+    { id:"v1", x:460, y:210, label:"V1 CORE",       sub:"analyst mode",   type:"brain",   color:"#34d399" },
+    // Decisions (col 4)
+    { id:"d1", x:650, y:130, label:"Urgency > 7?",  sub:"classifier",     type:"decision",color:"#c084fc" },
+    { id:"d2", x:650, y:300, label:"Codebase risk?", sub:"evaluator",     type:"decision",color:"#c084fc" },
+    // Actions (col 5)
+    { id:"a1", x:820, y:80,  label:"SMS alert",     sub:"immediate",      type:"action",  color:"#34d399" },
+    { id:"a2", x:820, y:180, label:"Draft email",   sub:"async",          type:"action",  color:"#34d399" },
+    { id:"a3", x:820, y:270, label:"Update CRM",    sub:"hubspot",        type:"action",  color:"#34d399" },
+    { id:"a4", x:820, y:360, label:"Flag human",    sub:"linear ticket",  type:"action",  color:"#fbbf24" },
+  ];
+
+  const edges = [
+    {from:"t1",to:"r1"},{from:"t2",to:"r2"},{from:"t3",to:"r3"},
+    {from:"r1",to:"v1"},{from:"r2",to:"v1"},{from:"r3",to:"v1"},
+    {from:"v1",to:"d1"},{from:"v1",to:"d2"},
+    {from:"d1",to:"a1"},{from:"d1",to:"a2"},
+    {from:"d2",to:"a3"},{from:"d2",to:"a4"},
+  ];
+
+  function nodeById(id) { return nodes.find(n=>n.id===id); }
+
+  // Animated data packet position
+  function packetPos(from, to, offset) {
+    const t2 = ((tick * 0.006 + offset) % 1 + 1) % 1;
+    return { x: from.x + (to.x-from.x)*t2, y: from.y + (to.y-from.y)*t2, t:t2 };
+  }
+
+  const rects = { trigger:{w:100,h:36,r:8}, source:{w:100,h:36,r:8}, brain:{w:110,h:44,r:12}, decision:{w:100,h:36,r:6}, action:{w:100,h:36,r:8} };
+
+  return (
+    <svg viewBox={`-20 20 ${W+40} ${H}`} style={{width:"100%",height:"100%"}} preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glowSm">
+          <feGaussianBlur stdDeviation="1.5" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        {nodes.map(n=>(
+          <radialGradient key={n.id+"g"} id={"g"+n.id} cx="50%" cy="30%">
+            <stop offset="0%" stopColor={n.color} stopOpacity="0.25"/>
+            <stop offset="100%" stopColor={n.color} stopOpacity="0.04"/>
+          </radialGradient>
+        ))}
+        <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 6 3 L 0 6 z" fill="#1d2c3e"/>
+        </marker>
+      </defs>
+
+      {/* Background grid */}
+      <defs>
+        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(16,185,129,0.05)" strokeWidth="0.5"/>
+        </pattern>
+      </defs>
+      <rect x="-20" y="20" width={W+40} height={H} fill="url(#grid)"/>
+
+      {/* Edges */}
+      {edges.map((e,i) => {
+        const a = nodeById(e.from), b = nodeById(e.to);
+        if (!a||!b) return null;
+        const mx = (a.x+b.x)/2;
+        return (
+          <g key={i}>
+            <path
+              d={`M${a.x} ${a.y} C${mx} ${a.y} ${mx} ${b.y} ${b.x} ${b.y}`}
+              fill="none" stroke="#162030" strokeWidth="2" markerEnd="url(#arrow)"
+            />
+            <path
+              d={`M${a.x} ${a.y} C${mx} ${a.y} ${mx} ${b.y} ${b.x} ${b.y}`}
+              fill="none" stroke={nodeById(e.from)?.color || "#34d399"}
+              strokeWidth="1.5" opacity="0.35"
+              strokeDasharray="6 6"
+              strokeDashoffset={-(tick * (1.2 + i*0.15)) % 12}
+            />
+            {/* data packet */}
+            {(() => {
+              const p = packetPos(a, b, i * 0.18);
+              if (p.t < 0.05 || p.t > 0.95) return null;
+              return (
+                <circle cx={p.x} cy={p.y} r="4" fill={a.color}
+                  filter="url(#glowSm)" opacity="0.9"/>
+              );
+            })()}
+          </g>
+        );
+      })}
+
+      {/* Nodes */}
+      {nodes.map(n => {
+        const r = rects[n.type];
+        const isBrain = n.type === "brain";
+        return (
+          <g key={n.id} className="node-g" transform={`translate(${n.x-r.w/2},${n.y-r.h/2})`} filter={isBrain?"url(#glow)":undefined}>
+            {/* pulse ring */}
+            {isBrain && (
+              <ellipse cx={r.w/2} cy={r.h/2} rx={r.w/2+12} ry={r.h/2+12}
+                fill="none" stroke="#34d399" strokeWidth="1" opacity="0.2" className="pulse-ring"/>
+            )}
+            <rect width={r.w} height={r.h} rx={r.r}
+              fill={`url(#g${n.id})`}
+              stroke={n.color} strokeWidth={isBrain?1.5:1} strokeOpacity={isBrain?0.7:0.35}/>
+            <text x={r.w/2} y={r.h/2-3} textAnchor="middle" className="node-label" fill={isBrain?"#34d399":"#e2e8f0"}>{n.label}</text>
+            <text x={r.w/2} y={r.h/2+10} textAnchor="middle" className="node-sub">{n.sub}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function AgentsPage() {
+  const [sel, setSel] = useState(1);
+  return (
+    <>
+      <TopNav active="agents.html"/>
+      <div className="agents-page">
+        {/* Sidebar */}
+        <div className="agents-sidebar">
+          <div className="ag-head">
+            <h3>Active Agents</h3>
+            <button className="tiny-btn em"><I.plus/> New</button>
+          </div>
+          <div className="agent-list">
+            {AGENTS.map(a => (
+              <div key={a.id} className={"agent-list-item"+(sel===a.id?" active":"")} onClick={()=>setSel(a.id)}>
+                <div className="ali-top">
+                  <span className="ali-name">{a.name}</span>
+                  <span className={"ali-dot "+a.status}/>
+                </div>
+                <div className="ali-sub">{a.sub}</div>
+                {a.prog > 0 && <div className="ali-bar"><div className="ali-fill" style={{width:a.prog+"%"}}/></div>}
+              </div>
+            ))}
+          </div>
+          <div style={{padding:"14px",borderTop:"1px solid var(--border)"}}>
+            <div style={{fontFamily:"var(--mono)",fontSize:10,textTransform:"uppercase",letterSpacing:"0.12em",color:"var(--text-mute)",marginBottom:10}}>Triggers available</div>
+            {["Cron / schedule","Webhook","File change","Email match","API event","Manual"].map(t=>(
+              <div key={t} style={{display:"flex",alignItems:"center",gap:8,padding:"5px 0",fontSize:12,color:"var(--text-dim)"}}>
+                <span style={{width:5,height:5,borderRadius:"50%",background:"var(--border-hi)",display:"inline-block"}}/>
+                {t}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="ag-body">
+          <div className="ag-toolbar">
+            <div style={{fontFamily:"var(--mono)",fontSize:11,color:"var(--text-mute)"}}>
+              AUTOMATION GRAPH · <span style={{color:"var(--em-bright)"}}>3 LIVE</span>
+            </div>
+            <div style={{marginLeft:"auto",display:"flex",gap:8}}>
+              <button className="tiny-btn">Pause all</button>
+              <button className="tiny-btn">Export</button>
+              <button className="tiny-btn em"><I.plus/> Add node</button>
+            </div>
+          </div>
+
+          <div className="ag-main">
+            <div className="graph-zone">
+              <NodeGraph/>
+              {/* legend */}
+              <div style={{position:"absolute",bottom:16,left:20,display:"flex",gap:16,fontFamily:"var(--mono)",fontSize:10,color:"var(--text-mute)"}}>
+                {[["#f0a500","Trigger"],["#60a5fa","Source"],["#34d399","V1 / Action"],["#c084fc","Decision"],["#fbbf24","Escalate"]].map(([c,l])=>(
+                  <span key={l} style={{display:"flex",alignItems:"center",gap:6}}>
+                    <span style={{width:8,height:8,borderRadius:2,background:c,display:"inline-block"}}/>
+                    {l}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="log-zone">
+              <div style={{padding:"10px 20px",borderBottom:"1px solid var(--border)",display:"flex",alignItems:"center",gap:10,background:"var(--surface)"}}>
+                <div style={{fontFamily:"var(--mono)",fontSize:10,textTransform:"uppercase",letterSpacing:"0.14em",color:"var(--text-mute)"}}>
+                  Live log · <span style={{color:"var(--em-bright)"}}>{AGENTS.find(a=>a.id===sel)?.name}</span>
+                </div>
+                <div style={{marginLeft:"auto",display:"flex",gap:8}}>
+                  <button className="tiny-btn">Download</button>
+                  <button className="tiny-btn em">Filter</button>
+                </div>
+              </div>
+              <div className="log-inner">
+                {LOGS.map((e,i)=>(
+                  <div key={i} className={"t-line "+(e.l==="cmd"?"cmd":e.l)}>
+                    {e.l!=="cmd" && <span className="t-ts">{e.t}</span>}
+                    {e.l!=="cmd" && <span className="t-lvl">{e.l.toUpperCase()}</span>}
+                    <span className="t-msg">{e.m}</span>
+                  </div>
+                ))}
+                <div className="t-line" style={{display:"flex",gap:6,marginTop:4}}>
+                  <span className="t-ts">00:14:30</span>
+                  <span style={{color:"var(--em-bright)",fontFamily:"var(--mono)",fontSize:11}}>▌</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<AgentsPage/>);
+</script>
+</body>
+</html>

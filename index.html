@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Metallic.V1 — Private Cognitive Shell</title>
+<meta name="description" content="128 AI agents. 42 models. 248 skill modules. Your private cognitive layer — built for founders, operators, and builders."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+/* Landing-specific */
+.hero-wrap {
+  position:relative; min-height:100vh; padding-top:var(--nav-h);
+  overflow:hidden; background:#000;
+  display:flex; flex-direction:column;
+}
+.hero-inner {
+  position:relative; z-index:1; width:100%;
+  max-width:var(--shell); margin:0 auto; padding:72px 28px 0;
+}
+.hero-tag {
+  font-family:var(--mono); font-size:10px; letter-spacing:.28em;
+  text-transform:uppercase; color:var(--text-mute); margin-bottom:28px;
+  display:flex; align-items:center; gap:10px;
+}
+.hero-h1 {
+  font-size:clamp(52px,8vw,120px);
+  font-weight:300; letter-spacing:-0.045em; line-height:0.95;
+  background:linear-gradient(175deg,#f2f6fa 0%,#9eb0c0 45%,#3d5568 100%);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  margin-bottom:28px;
+  filter:drop-shadow(0 2px 20px rgba(0,0,0,0.8));
+}
+.hero-h1 .em { background:linear-gradient(130deg,#34d399,#10b981); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.hero-sub {
+  font-size:clamp(15px,1.4vw,19px); color:var(--text-dim);
+  max-width:560px; line-height:1.65; margin-bottom:40px;
+  text-shadow:0 1px 12px rgba(0,0,0,0.9);
+}
+.hero-tag { text-shadow:0 1px 8px rgba(0,0,0,0.9); }
+.hero-ctas { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:64px; }
+.hero-stat { font-family:var(--mono); font-size:11px; color:var(--text-mute); }
+
+/* VIDEO BACKGROUND */
+.hero-video-bg {
+  position:absolute; inset:0; z-index:0; overflow:hidden;
+}
+.hero-video-bg video {
+  position:absolute; top:50%; left:50%;
+  min-width:100%; min-height:100%;
+  width:auto; height:auto;
+  transform:translate(-50%,-50%);
+  object-fit:cover;
+}
+.hero-overlay {
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(180deg, rgba(0,0,0,0.15) 0%, transparent 40%, rgba(0,0,0,0.5) 100%);
+}
+
+/* DEMO VIDEO */
+.demo-video-wrap {
+  position:relative; max-width:1100px; margin:0 auto; padding:0 28px 80px;
+}
+.demo-video-border {
+  border-radius:14px; overflow:hidden;
+  box-shadow:0 0 0 1px rgba(52,211,153,0.2), 0 0 80px rgba(16,185,129,0.12), 0 40px 80px rgba(0,0,0,0.7);
+  position:relative;
+}
+.demo-video-border iframe { display:block; width:100%; aspect-ratio:1168/768; border:0; }
+.demo-video-glow {
+  position:absolute; inset:-80px; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 50% 50%, rgba(16,185,129,0.15), transparent 70%);
+}
+
+/* TICKER */
+  max-width:var(--shell); margin:0 auto; padding:32px 28px;
+  display:flex; justify-content:space-between; align-items:center;
+  font-family:var(--mono); font-size:11px; color:var(--text-mute);
+  letter-spacing:.1em; border-top:1px solid var(--border); flex-wrap:wrap; gap:16px;
+}
+.hero-ticker { display:flex; gap:32px; flex-wrap:wrap; }
+.hero-ticker span b { color:var(--text); font-weight:500; margin-left:6px; }
+
+/* Surface cards */
+.surfaces-grid {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:2px;
+  border:1px solid var(--border); border-radius:var(--r-xl); overflow:hidden;
+  background:var(--border);
+}
+.surf-card {
+  background:var(--surface); padding:32px 28px;
+  display:flex; flex-direction:column; gap:14px;
+  cursor:pointer; transition:background 0.15s;
+  text-decoration:none; color:inherit;
+  position:relative; overflow:hidden;
+}
+.surf-card::after {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 0% 0%, rgba(16,185,129,0.08), transparent 60%);
+  opacity:0; transition:opacity 0.3s;
+}
+.surf-card:hover { background:var(--surface-2); }
+.surf-card:hover::after { opacity:1; }
+.surf-icon { width:36px; height:36px; color:var(--text-mute); }
+.surf-title { font-size:17px; font-weight:600; color:var(--text); letter-spacing:-0.01em; }
+.surf-desc { font-size:13px; color:var(--text-dim); line-height:1.55; }
+.surf-tag {
+  margin-top:auto; font-family:var(--mono); font-size:10px; text-transform:uppercase;
+  letter-spacing:0.12em; color:#60a5fa; display:inline-flex; align-items:center; gap:6px;
+}
+}
+
+/* Manifesto */
+.manifesto-band {
+  border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg,var(--bg-1),var(--bg));
+  padding:120px 0; position:relative; overflow:hidden;
+}
+.manifesto-band::before {
+  content:""; position:absolute; left:-20%; top:-50%;
+  width:60%; height:200%;
+  background:radial-gradient(ellipse,rgba(16,185,129,0.07),transparent 70%);
+}
+.manifesto-text {
+  font-size:clamp(26px,3vw,48px); font-weight:300; letter-spacing:-0.025em;
+  color:var(--text); line-height:1.3; max-width:22ch;
+}
+.manifesto-text em { font-style:normal; color:var(--em-bright); }
+
+/* CTA band */
+.cta-band { padding:100px 0; }
+.cta-card {
+  background:linear-gradient(150deg,#081a12 0%,#04090f 60%,#080e18 100%);
+  border:1px solid rgba(52,211,153,0.22); border-radius:var(--r-2xl);
+  padding:80px 72px; position:relative; overflow:hidden;
+}
+.cta-card::before {
+  content:""; position:absolute; top:-1px; left:10%; right:10%; height:1px;
+  background:linear-gradient(90deg,transparent,var(--em-bright),transparent);
+}
+.cta-card::after {
+  content:""; position:absolute; right:-100px; top:-100px;
+  width:400px; height:400px; border-radius:50%;
+  background:radial-gradient(ellipse,rgba(16,185,129,0.12),transparent 70%);
+}
+.cta-inner { position:relative; z-index:1; display:grid; grid-template-columns:1.3fr 1fr; gap:64px; align-items:center; }
+
+@media(max-width:900px) {
+  .surfaces-grid { grid-template-columns:1fr 1fr; }
+  .cta-inner { grid-template-columns:1fr; gap:36px; }
+}
+@media(max-width:600px) {
+  .surfaces-grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+
+const { useState, useRef, useEffect, useCallback } = React;
+
+const SURFACES = [
+  { icon: <I.code/>,   title:"Build",           desc:"Chat-based builder with live preview. Create UIs, apps, and prototypes across all device sizes.",          tag:"build.html",    href:"build.html"    },
+  { icon: <I.agent/>,  title:"Agents",          desc:"128 autonomous agents. Scheduled, event-driven, or on-demand. Deploy in under 60 seconds.",        tag:"agents.html",   href:"agents.html"  },
+  { icon: <I.ext/>,    title:"Deploy",          desc:"One-click deployment to production. Edge CDN, auto-scaling, zero-config infrastructure.",        tag:"deploy.html",   href:"deploy.html"     },
+  { icon: <I.lock/>,   title:"Settings & API",  desc:"API keys, webhooks, SDK access. Configure your shell, manage billing, and control integrations.",        tag:"settings.html", href:"settings.html"     },
+];
+
+function LandingPage() {
+  return (
+    <>
+      <TopNav active="index.html"/>
+      <div className="page">
+
+        {/* ── HERO ── */}
+        <div className="hero-wrap">
+          {/* BG VIDEO */}
+          <div className="hero-video-bg">
+            <video autoPlay loop muted playsInline>
+              <source src="assets/hero.mp4" type="video/mp4"/>
+            </video>
+          </div>
+          <div className="hero-overlay"/>
+          <div className="hero-inner" style={{position:"relative",zIndex:2}}>
+            <div className="hero-tag">
+              <span className="live-dot"/>
+              NODE-07 · ONLINE · 142ms
+            </div>
+            <h1 className="hero-h1">
+              Your cognitive<br/>
+              workspace.
+            </h1>
+            <p className="hero-sub">
+              Build, deploy, and orchestrate with 128 agents and 42 models. Everything you need in one shell.
+            </p>
+            <div className="hero-ctas">
+              <a href="build.html" className="btn btn-em btn-lg">Open Build <I.arrow/></a>
+              <a href="agents.html" className="btn btn-outline btn-lg">View Agents</a>
+            </div>
+          </div>
+
+          {/* TICKER */}
+          <div className="hero-ticker-bar">
+            <div className="hero-ticker">
+              <span>Active Agents <b>12</b></span>
+              <span>Projects <b>8</b></span>
+              <span>Deployments <b>24</b></span>
+              <span>Uptime <b>99.9%</b></span>
+              <span>Latency <b>142ms</b></span>
+            </div>
+            <span>System operational · <a href="settings.html" style={{color:"var(--em-bright)"}}>Manage →</a></span>
+          </div>
+        </div>
+
+        {/* ── SURFACES ── */}
+        <section style={{padding:"80px 0"}}>
+          <div className="shell">
+            <div className="line-label">// QUICK ACCESS</div>
+            <h2 className="grad-head" style={{marginBottom:40}}>Jump to workspace</h2>
+            <div className="surfaces-grid">
+              {SURFACES.map(s => (
+                <a key={s.tag} href={s.href} className="surf-card">
+                  <div className="surf-icon">{s.icon}</div>
+                  <div className="surf-title">{s.title}</div>
+                  <div className="surf-desc">{s.desc}</div>
+                  <span className="surf-tag">
+                    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h7v7M13 3 3 13"/></svg>
+                    {s.tag}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── RECENT ACTIVITY ── */}
+        <section style={{padding:"80px 0",background:"var(--bg-1)",borderTop:"1px solid var(--border)",borderBottom:"1px solid var(--border)"}}>
+          <div className="shell">
+            <div className="line-label">// ACTIVITY</div>
+            <h2 className="grad-head" style={{marginBottom:40}}>Recent work</h2>
+            <div style={{display:"grid",gap:16}}>
+              {[
+                {icon:"💻",title:"Landing page redesign",status:"Deployed",time:"2 min ago",badge:"Build"},
+                {icon:"🤖",title:"Data processing agent",status:"Running",time:"12 min ago",badge:"Agent"},
+                {icon:"📊",title:"Analytics dashboard",status:"Building",time:"28 min ago",badge:"Build"},
+                {icon:"🚀",title:"API v2 deployment",status:"Complete",time:"1 hour ago",badge:"Deploy"}
+              ].map((item,i)=>(
+                <div key={i} style={{display:"flex",alignItems:"center",gap:16,padding:18,background:"var(--surface)",border:"1px solid var(--border)",borderRadius:"var(--r-lg)"}}>
+                  <div style={{fontSize:32,flexShrink:0}}>{item.icon}</div>
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:15,fontWeight:500,color:"var(--text)",marginBottom:4}}>{item.title}</div>
+                    <div style={{fontSize:12,fontFamily:"var(--mono)",color:"var(--text-mute)"}}>{item.status} · {item.time}</div>
+                  </div>
+                  <span className="tiny-btn">{item.badge}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <SiteFooter/>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<LandingPage/>);
+</script>
+</body>
+</html>

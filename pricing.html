@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Pricing — Metallic.V1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+.pricing-hero {
+  padding:120px 0 80px; position:relative; overflow:hidden;
+  background:radial-gradient(ellipse 100% 60% at 50% -10%,#061812,var(--bg));
+  border-bottom:1px solid var(--border);
+}
+.faq-item { border-bottom:1px solid var(--border); }
+.faq-item summary {
+  list-style:none; display:flex; align-items:center; gap:18px;
+  padding:22px 0; font-size:17px; font-weight:500; color:var(--text); cursor:pointer;
+}
+.faq-item summary::-webkit-details-marker { display:none; }
+.faq-item .qn { font-family:var(--mono); font-size:11px; color:var(--text-mute); min-width:36px; }
+.faq-item .caret { margin-left:auto; color:var(--text-mute); transition:transform .2s,color .2s; }
+.faq-item[open] summary .caret { transform:rotate(45deg); color:var(--em-bright); }
+.faq-answer { padding:0 0 22px 54px; color:var(--text-dim); font-size:15px; line-height:1.65; max-width:680px; }
+.compare-grid {
+  display:grid; grid-template-columns:1.4fr repeat(3,1fr);
+  border:1px solid var(--border); border-radius:var(--r-xl); overflow:hidden;
+}
+.cg-head { padding:20px 24px; background:var(--bg-1); border-bottom:1px solid var(--border); font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:var(--text-mute); }
+.cg-head.feat { font-size:13px; text-transform:none; letter-spacing:0; color:var(--text); font-family:var(--font); font-weight:600; }
+.cg-head.em { color:var(--em-bright); }
+.cg-row { display:contents; }
+.cg-cell { padding:14px 24px; border-top:1px solid var(--border); font-size:13px; color:var(--text-dim); display:flex; align-items:center; gap:8px; }
+.cg-cell.feat { color:var(--text); font-weight:500; }
+.cg-cell.em-col { background:rgba(16,185,129,.03); }
+.check-em { color:var(--em-bright); }
+.check-dim { color:var(--text-faint); }
+@media(max-width:768px){
+  .compare-grid { grid-template-columns:1fr 1fr; overflow-x:auto; }
+  .compare-grid .cg-head:nth-child(3),.compare-grid .cg-cell:nth-child(3){ display:none; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+const { useState } = React;
+
+const PLANS = [
+  {
+    id:"operator",
+    badge:"TIER 1", badgeCls:"dim",
+    name:"Operator",
+    amt:"250", period:"/mo",
+    desc:"Built for startups, creators, and businesses that need lightweight AI automation and operational support.",
+    featured:false,
+    feats:[
+      {t:"5 AI Agents",yes:true},
+      {t:"10 Skill Modules",yes:true},
+      {t:"Text computer functions",yes:true},
+      {t:"Workflow automation setup",yes:true},
+      {t:"Monthly maintenance access",yes:true},
+      {t:"Fast deployment support",yes:true},
+      {t:"Lightweight task execution system",yes:true},
+    ],
+    cta:"Get started",
+    href:"mailto:info@metallicv1.com",
+  },
+  {
+    id:"engineer",
+    badge:"TIER 2", badgeCls:"em",
+    name:"Senior Engineer",
+    amt:"1,300", period:"/mo+",
+    desc:"Built for advanced automation systems, browser operations, AI workflows, and scalable execution environments.",
+    featured:true,
+    feats:[
+      {t:"Bring Your Own API Key support",yes:true},
+      {t:"Automated browsing systems",yes:true},
+      {t:"Advanced browser automation",yes:true},
+      {t:"AI workflow deployment",yes:true},
+      {t:"Multi-platform execution",yes:true},
+      {t:"Backend automation configuration",yes:true},
+      {t:"Senior engineer system setup",yes:true},
+      {t:"Custom operational infrastructure",yes:true},
+      {t:"Priority deployment support",yes:true},
+      {t:"High-speed task automation",yes:true},
+      {t:"Advanced workflow execution systems",yes:true},
+    ],
+    cta:"Get started",
+    href:"mailto:info@metallicv1.com",
+  },
+  {
+    id:"enterprise",
+    badge:"TIER 3", badgeCls:"dim",
+    name:"SaaS & Enterprise",
+    amt:"3,000", period:"/mo+",
+    desc:"Built for founders, agencies, and businesses launching scalable AI-powered systems with enterprise-level infrastructure.",
+    featured:false,
+    feats:[
+      {t:"128 AI Agents",yes:true},
+      {t:"248 Skill Modules",yes:true},
+      {t:"Fully unlocked development environment",yes:true},
+      {t:"Custom logo & brand setup",yes:true},
+      {t:"Enterprise automation infrastructure",yes:true},
+      {t:"Advanced backend environment",yes:true},
+      {t:"Expansion-ready architecture",yes:true},
+      {t:"Priority engineering support",yes:true},
+      {t:"Bring Your Own API Key support",yes:true},
+      {t:"Launch-ready deployment system",yes:true},
+      {t:"Multi-platform integration setup",yes:true},
+      {t:"Enterprise-grade scalability setup",yes:true},
+    ],
+    cta:"Contact us",
+    href:"mailto:info@metallicv1.com",
+  },
+];
+
+const COMPARE = [
+  {feat:"AI Agents",               op:"5",            eng:"Custom",           ent:"128"},
+  {feat:"Skill Modules",           op:"10",           eng:"Custom",           ent:"248"},
+  {feat:"Task Execution",          op:"Lightweight",  eng:"High-Speed",       ent:"Enterprise-Grade"},
+  {feat:"Maintenance Access",      op:"Monthly",      eng:"Priority",         ent:"Priority"},
+  {feat:"Engineer Support",        op:"Standard",     eng:"Senior Engineer",  ent:"Priority Engineering"},
+  {feat:"Development Environment", op:"Standard",     eng:"Advanced",         ent:"Fully Unlocked"},
+  {feat:"Workflow Automation",     op:true,           eng:true,               ent:true},
+  {feat:"Text Computer Functions", op:true,           eng:true,               ent:true},
+  {feat:"Deployment Support",      op:true,           eng:true,               ent:true},
+  {feat:"Bring Your Own API Key",  op:"—",            eng:true,               ent:true},
+  {feat:"Browser Automation",      op:"—",            eng:true,               ent:true},
+  {feat:"AI Workflow Deployment",  op:"—",            eng:true,               ent:true},
+  {feat:"Multi-platform Execution",op:"—",            eng:true,               ent:true},
+  {feat:"Backend Automation",      op:"—",            eng:true,               ent:true},
+  {feat:"Custom Infrastructure",   op:"—",            eng:true,               ent:true},
+  {feat:"Advanced Workflow Systems",op:"—",           eng:true,               ent:true},
+  {feat:"Priority Deployment",     op:"—",            eng:true,               ent:true},
+  {feat:"Custom Logo & Brand",     op:"—",            eng:"—",                ent:true},
+  {feat:"Fully Unlocked Dev Env",  op:"—",            eng:"—",                ent:true},
+  {feat:"Enterprise Infrastructure",op:"—",           eng:"—",                ent:true},
+  {feat:"Expansion-Ready Arch.",   op:"—",            eng:"—",                ent:true},
+  {feat:"Custom Workflows",        op:"—",            eng:"—",                ent:true},
+  {feat:"Multi-platform Integration",op:"—",          eng:"—",                ent:true},
+  {feat:"Enterprise Scalability",  op:"—",            eng:"—",                ent:true},
+  {feat:"Launch-Ready Deployment", op:"—",            eng:"—",                ent:true},
+];
+
+const FAQS = [
+  {q:"What's included in each tier?",a:"Tier 1 (Operator) covers lightweight automation — 5 agents, 10 modules, workflow setup. Tier 2 (Senior Engineer) adds browser automation, BYOK, advanced infrastructure. Tier 3 (SaaS & Enterprise) is a full-stack build: 128 agents, 248 modules, custom brand, enterprise infra."},
+  {q:"How much does it cost?",a:"Operator starts at $250/mo. Senior Engineer from $1,300/mo. SaaS & Enterprise from $3,000/mo. Email us at info@metallicv1.com to get started."},
+  {q:"Can I bring my own API keys?",a:"Yes — Tier 2 and Tier 3 include BYOK support. Anthropic, OpenAI, Google, Cerebras, Groq, Mistral, Together, Fireworks, and any OpenAI-compatible endpoint. Your keys, your bills, our shell on top."},
+  {q:"How quickly can I get started?",a:"Tier 1 deploys fast — usually within a few days. Tier 2 takes 1–2 weeks for custom infra setup. Tier 3 is scoped as a project and typically launches in 4–8 weeks depending on complexity."},
+  {q:"Is there a free trial?",a:"We don't offer a free trial currently. Reach out at info@metallicv1.com and we'll walk you through a live demo so you can see exactly what you're getting before committing."},
+  {q:"Who is this built for?",a:"AI startups, SaaS companies, automation businesses, internal business systems, and enterprise workflow operations. If you're building at scale and need a cognitive layer that can grow with you — this is for you."},
+];
+
+function PricingPage() {
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  return (
+    <>
+      <TopNav active="pricing.html"/>
+      <div className="page">
+
+        {/* HERO */}
+        <div className="pricing-hero">
+          <NeuralCanvas/>
+          <div className="shell hero-content" style={{textAlign:"center"}}>
+            <div className="line-label" style={{justifyContent:"center"}}>// PRICING</div>
+            <h1 className="grad-head" style={{fontSize:"clamp(48px,7vw,96px)",marginBottom:20}}>Built to scale.<br/>Priced to win.</h1>
+            <p style={{fontSize:"clamp(16px,1.4vw,20px)",color:"var(--text-dim)",maxWidth:560,margin:"0 auto 40px",lineHeight:1.6}}>
+              Three tiers. From lean automation to full enterprise deployment — pick what you need and grow into the rest.
+            </p>
+            <div className="eyebrow" style={{justifyContent:"center"}}>
+              <span className="live-dot"/>
+              Ideal for AI startups · SaaS companies · Automation businesses · Enterprise teams
+            </div>
+          </div>
+        </div>
+
+        {/* PLANS */}
+        <section style={{padding:"80px 0"}}>
+          <div className="shell">
+            <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:20}}>
+              {PLANS.map(p=>(
+                <div key={p.id} className={"price-card"+(p.featured?" featured":"")}>
+                  <span className={"price-badge "+p.badgeCls}>{p.badge}</span>
+                  <div className="price-name">{p.name}</div>
+                  <div className="price-amt">
+                    <sup>$</sup>{p.amt}<span>{p.period}</span>
+                  </div>
+                  <p className="price-desc">{p.desc}</p>
+                  <div className="price-feats">
+                    {p.feats.map((f,i)=>(
+                      <div key={i} className="feat-row">
+                        <span className="ck"><I.check/></span>
+                        <span>{f.t}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <a href={p.href} className={"btn btn-lg "+(p.featured?"btn-em":"btn-outline")} style={{width:"100%",justifyContent:"center",marginTop:"auto"}}>
+                    {p.cta} <I.arrow/>
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* COMPARE */}
+        <section style={{padding:"0 0 80px"}}>
+          <div className="shell">
+            <div className="line-label">// FULL COMPARISON</div>
+            <div className="compare-grid">
+              <div className="cg-head feat">Feature</div>
+              <div className="cg-head">Operator · $250</div>
+              <div className="cg-head em">Sr. Engineer · $1,300+</div>
+              <div className="cg-head">SaaS & Enterprise · $3,000+</div>
+              {COMPARE.map((row,i)=>(
+                <div key={i} className="cg-row">
+                  <div className="cg-cell feat">{row.feat}</div>
+                  {["op","eng","ent"].map((k,j)=>(
+                    <div key={k} className={"cg-cell"+(j===1?" em-col":"")}>
+                      {typeof row[k]==="boolean"
+                        ? <span className="check-em"><I.check/></span>
+                        : <span style={{fontFamily:"var(--mono)",fontSize:12,color:j===1?"var(--em-bright)":"var(--text-dim)"}}>{row[k]}</span>}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section style={{padding:"0 0 80px",borderTop:"1px solid var(--border)"}}>
+          <div className="shell">
+            <div className="line-label" style={{marginTop:60}}>// FREQUENTLY ASKED</div>
+            <h2 className="grad-head" style={{marginBottom:48}}>Plain answers.</h2>
+            {FAQS.map((f,i)=>(
+              <details key={i} className="faq-item">
+                <summary>
+                  <span className="qn">0{i+1}</span>
+                  {f.q}
+                  <span className="caret"><I.plus/></span>
+                </summary>
+                <div className="faq-answer">{f.a}</div>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section style={{padding:"0 0 100px"}}>
+          <div className="shell">
+            <div style={{background:"linear-gradient(150deg,#081a12,#04090f,#080e18)",border:"1px solid rgba(52,211,153,.22)",borderRadius:"var(--r-2xl)",padding:"72px 64px",position:"relative",overflow:"hidden",textAlign:"center"}}>
+              <div style={{position:"absolute",top:-1,left:"10%",right:"10%",height:1,background:"linear-gradient(90deg,transparent,var(--em-bright),transparent)"}}/>
+              <h2 className="grad-head" style={{marginBottom:16}}>Ready to get started?</h2>
+              <p style={{fontSize:17,color:"var(--text-dim)",maxWidth:480,margin:"0 auto 40px"}}>
+                Drop your email and we'll reply within 48 hours with next steps.
+              </p>
+              {sent
+                ? <div style={{display:"inline-flex",alignItems:"center",gap:10,padding:"16px 28px",background:"var(--em-veil)",border:"1px solid rgba(52,211,153,.3)",borderRadius:"var(--r-lg)",color:"var(--em-bright)",fontFamily:"var(--mono)",fontSize:13}}>
+                    <I.check/> Check {email} — we'll be in touch.
+                  </div>
+                : <div style={{display:"flex",gap:12,justifyContent:"center",maxWidth:500,margin:"0 auto",flexWrap:"wrap"}}>
+                    <div className="email-row" style={{flex:1,minWidth:240}}>
+                      <input type="email" placeholder="you@domain.com" value={email} onChange={e=>setEmail(e.target.value)}
+                        onKeyDown={e=>e.key==="Enter"&&email.includes("@")&&setSent(true)}/>
+                    </div>
+                    <button className="btn btn-em btn-lg" onClick={()=>email.includes("@")&&setSent(true)}>
+                      Get access <I.arrow/>
+                    </button>
+                  </div>
+              }
+              <div style={{marginTop:20,fontFamily:"var(--mono)",fontSize:11,color:"var(--text-mute)"}}>
+                or write us: <a href="mailto:info@metallicv1.com" style={{color:"var(--em-bright)"}}>info@metallicv1.com</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <SiteFooter/>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<PricingPage/>);
+</script>
+</body>
+</html>

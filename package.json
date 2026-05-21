@@ -1,0 +1,21 @@
+{
+  "name": "alchemizeappdev-oss",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Metallic.V1 static app packaged for GitHub, CI, and GitHub Pages.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "build": "vite build && node scripts/copy-static-dist.mjs",
+    "validate": "node scripts/validate-static-pages.mjs",
+    "test": "npm run validate",
+    "security:audit": "npm audit --audit-level=moderate"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

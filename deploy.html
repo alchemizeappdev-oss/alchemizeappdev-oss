@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Deploy — Metallic.V1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+.deploy-layout {
+  min-height: calc(100vh - var(--nav-h));
+  padding-top: var(--nav-h);
+  background: var(--bg);
+}
+
+.deploy-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 60px 40px;
+}
+
+.deploy-header {
+  margin-bottom: 48px;
+}
+
+.deploy-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 40px;
+  padding: 6px;
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  border: 1px solid var(--border);
+  width: fit-content;
+}
+
+.deploy-tab {
+  padding: 12px 24px;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  background: transparent;
+  border: none;
+  border-radius: var(--r-lg);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.deploy-tab:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.deploy-tab.active {
+  color: #000;
+  background: var(--em-bright);
+  box-shadow: 0 2px 8px rgba(16,185,129,0.3);
+}
+
+.deploy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.platform-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 32px 28px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.platform-card::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 20%;
+  right: 20%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(52,211,153,0.5), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.platform-card:hover::before {
+  opacity: 1;
+}
+
+.platform-card:hover {
+  border-color: rgba(52,211,153,0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(16,185,129,0.15);
+}
+
+.domain-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 40px;
+  margin-bottom: 40px;
+}
+
+.platform-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--raised), var(--surface));
+  border: 1px solid var(--border-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  flex-shrink: 0;
+}
+
+.platform-info {
+  flex: 1;
+}
+
+.platform-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.platform-desc {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+
+.platform-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.platform-status.ready {
+  color: var(--em-bright);
+  background: var(--em-veil);
+  border: 1px solid rgba(52,211,153,0.3);
+}
+
+.platform-status.setup {
+  color: var(--text-mute);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-field.full {
+  grid-column: 1 / -1;
+}
+
+.form-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-mute);
+}
+
+.form-input {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--text);
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: rgba(52,211,153,0.4);
+  box-shadow: 0 0 0 3px rgba(16,185,129,0.08);
+}
+
+.form-input::placeholder {
+  color: var(--text-mute);
+}
+
+.icon-upload {
+  width: 120px;
+  height: 120px;
+  border: 2px dashed var(--border-2);
+  border-radius: var(--r-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg-1);
+  position: relative;
+  overflow: hidden;
+}
+
+.icon-upload:hover {
+  border-color: rgba(52,211,153,0.4);
+  background: var(--surface);
+}
+
+.icon-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.icon-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.deployment-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 24px;
+}
+
+.timeline-step {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--border);
+  transition: all 0.2s;
+}
+
+.timeline-step.active {
+  border-left-color: var(--em-bright);
+  background: var(--em-veil);
+}
+
+.timeline-step.complete {
+  border-left-color: var(--em);
+  opacity: 0.6;
+}
+
+.step-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.step-info {
+  flex: 1;
+}
+
+.step-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.step-desc {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+@media (max-width: 1024px) {
+  .deploy-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .deploy-sidebar {
+    display: none;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+
+const { useState } = React;
+
+function DeployPage() {
+  const [tab, setTab] = useState('web');
+  const [domain, setDomain] = useState('');
+  const [customDomain, setCustomDomain] = useState('');
+  const [searchingDomain, setSearchingDomain] = useState(false);
+  const [domainAvailable, setDomainAvailable] = useState(null);
+  const [platform, setPlatform] = useState(null);
+  const [appIcon, setAppIcon] = useState(null);
+  const [form, setForm] = useState({
+    appName: '',
+    bundleId: '',
+    version: '1.0.0',
+    sku: '',
+    description: '',
+    keywords: '',
+    category: 'productivity',
+    appleId: '',
+    googlePlayId: ''
+  });
+
+  const searchDomain = async () => {
+    if (!domain.trim()) return;
+    setSearchingDomain(true);
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    setDomainAvailable(Math.random() > 0.5);
+    setSearchingDomain(false);
+  };
+
+  const handleIconUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => setAppIcon(e.target.result);
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSubmit = () => {
+    alert(`Deploying ${form.appName} to ${platform}...`);
+  };
+
+  return (
+    <>
+      <TopNav active="deploy.html"/>
+      <div className="deploy-layout">
+        <div className="deploy-container">
+
+          <div className="deploy-header">
+            <div className="line-label">// DEPLOYMENT</div>
+            <h1 className="grad-head" style={{fontSize: 56, marginBottom: 12}}>Ship it.</h1>
+            <p style={{fontSize: 17, color: 'var(--text-dim)', lineHeight: 1.65, maxWidth: 640}}>
+              Deploy to web, iOS, or Android. Domain management, store submissions, and edge deployment in one interface.
+            </p>
+          </div>
+
+          <div className="deploy-tabs">
+            <button className={`deploy-tab ${tab === 'web' ? 'active' : ''}`} onClick={() => setTab('web')}>
+              🌐 Web
+            </button>
+            <button className={`deploy-tab ${tab === 'ios' ? 'active' : ''}`} onClick={() => setTab('ios')}>
+              🍎 iOS
+            </button>
+            <button className={`deploy-tab ${tab === 'android' ? 'active' : ''}`} onClick={() => setTab('android')}>
+              🤖 Android
+            </button>
+          </div>
+
+          {tab === 'web' && (
+            <>
+              {/* Domain Section */}
+              <div className="domain-section">
+                <h2 style={{fontSize: 24, fontWeight: 600, color: 'var(--text)', marginBottom: 24}}>
+                  Domain & Hosting
+                </h2>
+
+                <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32, marginBottom: 32}}>
+                  <div>
+                    <div className="form-label" style={{marginBottom: 12}}>Search & Register Domain</div>
+                    <div style={{display: 'flex', gap: 10}}>
+                      <input
+                        className="form-input"
+                        placeholder="yourapp.com"
+                        value={domain}
+                        onChange={e => setDomain(e.target.value)}
+                        onKeyDown={e => e.key === 'Enter' && searchDomain()}
+                        style={{flex: 1}}
+                      />
+                      <button className="btn btn-em" onClick={searchDomain} disabled={searchingDomain}>
+                        {searchingDomain ? 'Checking...' : 'Search'}
+                      </button>
+                    </div>
+                    {domainAvailable !== null && (
+                      <div style={{marginTop: 12, padding: 12, background: domainAvailable ? 'var(--em-veil)' : 'rgba(248,113,113,0.1)', border: `1px solid ${domainAvailable ? 'rgba(52,211,153,0.3)' : 'rgba(248,113,113,0.3)'}`, borderRadius: 'var(--r-md)', fontSize: 13}}>
+                        {domainAvailable ? (
+                          <div style={{color: 'var(--em-bright)'}}>✓ {domain} is available • $12/year</div>
+                        ) : (
+                          <div style={{color: '#f87171'}}>✗ {domain} is taken</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="form-label" style={{marginBottom: 12}}>Connect Custom Domain</div>
+                    <div style={{display: 'flex', gap: 10}}>
+                      <input
+                        className="form-input"
+                        placeholder="mysite.com"
+                        value={customDomain}
+                        onChange={e => setCustomDomain(e.target.value)}
+                        style={{flex: 1}}
+                      />
+                      <button className="btn btn-outline">
+                        Connect
+                      </button>
+                    </div>
+                    <div style={{marginTop: 12, fontSize: 12, color: 'var(--text-mute)', fontFamily: 'var(--mono)'}}>
+                      Point your DNS to: <span style={{color: 'var(--em-bright)'}}>76.76.21.21</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="form-label" style={{marginBottom: 16}}>Active Domains</div>
+                <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
+                  {['myapp.vercel.app', 'staging.myapp.com'].map((d, i) => (
+                    <div key={i} style={{display: 'flex', alignItems: 'center', gap: 14, padding: 16, background: 'var(--bg-1)', border: '1px solid var(--border)', borderRadius: 'var(--r-lg)'}}>
+                      <div style={{width: 8, height: 8, borderRadius: '50%', background: 'var(--em)', boxShadow: '0 0 8px var(--em-glow)', flexShrink: 0}}/>
+                      <div style={{flex: 1}}>
+                        <div style={{fontSize: 14, fontFamily: 'var(--mono)', color: 'var(--text)', marginBottom: 2}}>{d}</div>
+                        <div style={{fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--text-mute)'}}>SSL Active • Edge CDN</div>
+                      </div>
+                      <button className="tiny-btn">Configure</button>
+                      <button className="tiny-btn em"><I.ext/> Visit</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Deployment Options */}
+              <h3 style={{fontSize: 20, fontWeight: 600, color: 'var(--text)', marginBottom: 20}}>
+                Deployment Platforms
+              </h3>
+              <div className="deploy-grid">
+                <div className="platform-card">
+                  <div className="platform-icon" style={{marginBottom: 20}}>⚡</div>
+                  <div className="platform-title" style={{marginBottom: 8}}>Vercel</div>
+                  <div className="platform-desc" style={{marginBottom: 16}}>
+                    Edge functions, instant rollbacks, automatic HTTPS.
+                  </div>
+                  <button className="btn btn-em" style={{width: '100%'}}>
+                    Deploy to Vercel
+                  </button>
+                </div>
+
+                <div className="platform-card">
+                  <div className="platform-icon" style={{marginBottom: 20}}>🌊</div>
+                  <div className="platform-title" style={{marginBottom: 8}}>Netlify</div>
+                  <div className="platform-desc" style={{marginBottom: 16}}>
+                    Serverless functions, form handling, split testing.
+                  </div>
+                  <button className="btn btn-em" style={{width: '100%'}}>
+                    Deploy to Netlify
+                  </button>
+                </div>
+
+                <div className="platform-card">
+                  <div className="platform-icon" style={{marginBottom: 20}}>☁️</div>
+                  <div className="platform-title" style={{marginBottom: 8}}>Custom CDN</div>
+                  <div className="platform-desc" style={{marginBottom: 16}}>
+                    Deploy to your own infrastructure via FTP/SSH.
+                  </div>
+                  <button className="btn btn-outline" style={{width: '100%'}}>
+                    Configure
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+
+          {(tab === 'ios' || tab === 'android') && (
+            <div className="deploy-main">
+          {true ? (
+            <>
+              <div className="line-label">// SELECT PLATFORM</div>
+              <h1 className="grad-head" style={{marginBottom: 16, fontSize: 48}}>Deploy to stores</h1>
+              <p style={{fontSize: 16, color: 'var(--text-dim)', lineHeight: 1.65, marginBottom: 40, maxWidth: 600}}>
+                Ship to App Store, Google Play, or deploy as web app. All submission workflows handled in one place.
+              </p>
+
+              <div className="platform-card" onClick={() => {}}>
+                <div className="platform-icon">🍎</div>
+                <div className="platform-info">
+                  <div className="platform-title">Apple App Store</div>
+                  <div className="platform-desc">
+                    Generate IPA, configure App Store Connect, submit for review. Handles signing, provisioning, and TestFlight.
+                  </div>
+                  <span className="platform-status setup">⚙️ Setup required</span>
+                </div>
+              </div>
+
+              <div className="platform-card" onClick={() => {}}>
+                <div className="platform-icon">🤖</div>
+                <div className="platform-info">
+                  <div className="platform-title">Google Play Store</div>
+                  <div className="platform-desc">
+                    Build AAB/APK, configure Play Console, submit to production or beta tracks. Automated signing included.
+                  </div>
+                  <span className="platform-status setup">⚙️ Setup required</span>
+                </div>
+              </div>
+
+              <div className="platform-card" onClick={() => {}}>
+                <div className="platform-icon">⚡</div>
+                <div className="platform-info">
+                  <div className="platform-title">Expo Build</div>
+                  <div className="platform-desc">
+                    Build for iOS & Android with Expo. Over-the-air updates, managed workflow, no Xcode/Android Studio needed.
+                  </div>
+                  <span className="platform-status ready">✓ Ready</span>
+                </div>
+              </div>
+
+              <div className="platform-card" onClick={() => {}}>
+                <div className="platform-icon">🌐</div>
+                <div className="platform-info">
+                  <div className="platform-title">Web Deploy</div>
+                  <div className="platform-desc">
+                    Deploy to Vercel, Netlify, or custom CDN. Auto HTTPS, edge caching, instant rollbacks.
+                  </div>
+                  <span className="platform-status ready">✓ Ready</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+      </div>
+            <>
+              <button className="btn btn-ghost" onClick={() => setPlatform(null)} style={{marginBottom: 24}}>
+                ← Back to platforms
+              </button>
+
+              <div className="deploy-card">
+                <h2 style={{fontSize: 28, fontWeight: 600, color: 'var(--text)', marginBottom: 8}}>
+                  {platform === 'ios' ? '🍎 App Store Submission' :
+                   platform === 'android' ? '🤖 Google Play Submission' :
+                   platform === 'expo' ? '⚡ Expo Build' : '🌐 Web Deployment'}
+                </h2>
+                <p style={{fontSize: 14, color: 'var(--text-dim)', marginBottom: 24}}>
+                  Configure your app details and we'll handle the rest.
+                </p>
+
+                <div className="form-field">
+                  <label className="form-label">App Icon (1024x1024)</label>
+                  <div className="icon-upload">
+                    <input type="file" accept="image/*" onChange={handleIconUpload}/>
+                    {appIcon ? (
+                      <img src={appIcon} className="icon-preview" alt="App icon"/>
+                    ) : (
+                      <>
+                        <div style={{fontSize: 32}}>📱</div>
+                        <div style={{fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text-mute)'}}>
+                          Upload Icon
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="form-grid">
+                  <div className="form-field full">
+                    <label className="form-label">App Name</label>
+                    <input
+                      className="form-input"
+                      placeholder="My Awesome App"
+                      value={form.appName}
+                      onChange={e => setForm({...form, appName: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="form-field">
+                    <label className="form-label">Bundle ID</label>
+                    <input
+                      className="form-input"
+                      placeholder="com.company.app"
+                      value={form.bundleId}
+                      onChange={e => setForm({...form, bundleId: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="form-field">
+                    <label className="form-label">Version</label>
+                    <input
+                      className="form-input"
+                      placeholder="1.0.0"
+                      value={form.version}
+                      onChange={e => setForm({...form, version: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="form-field">
+                    <label className="form-label">SKU</label>
+                    <input
+                      className="form-input"
+                      placeholder="APP001"
+                      value={form.sku}
+                      onChange={e => setForm({...form, sku: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="form-field">
+                    <label className="form-label">Category</label>
+                    <select className="form-input" value={form.category} onChange={e => setForm({...form, category: e.target.value})}>
+                      <option value="productivity">Productivity</option>
+                      <option value="business">Business</option>
+                      <option value="social">Social Networking</option>
+                      <option value="utilities">Utilities</option>
+                      <option value="lifestyle">Lifestyle</option>
+                    </select>
+                  </div>
+
+                  {platform === 'ios' && (
+                    <div className="form-field">
+                      <label className="form-label">Apple ID</label>
+                      <input
+                        className="form-input"
+                        placeholder="developer@email.com"
+                        value={form.appleId}
+                        onChange={e => setForm({...form, appleId: e.target.value})}
+                      />
+                    </div>
+                  )}
+
+                  {platform === 'android' && (
+                    <div className="form-field">
+                      <label className="form-label">Google Play Console ID</label>
+                      <input
+                        className="form-input"
+                        placeholder="com.example.app"
+                        value={form.googlePlayId}
+                        onChange={e => setForm({...form, googlePlayId: e.target.value})}
+                      />
+                    </div>
+                  )}
+
+                  <div className="form-field full">
+                    <label className="form-label">Description</label>
+                    <textarea
+                      className="form-input"
+                      rows={4}
+                      placeholder="Describe your app..."
+                      value={form.description}
+                      onChange={e => setForm({...form, description: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="form-field full">
+                    <label className="form-label">Keywords (comma separated)</label>
+                    <input
+                      className="form-input"
+                      placeholder="productivity, tools, automation"
+                      value={form.keywords}
+                      onChange={e => setForm({...form, keywords: e.target.value})}
+                    />
+                  </div>
+                </div>
+
+                <div style={{marginTop: 32, display: 'flex', gap: 12}}>
+                  <button className="btn btn-em btn-lg" onClick={handleSubmit}>
+                    <I.ext/> Deploy Now
+                  </button>
+                  <button className="btn btn-outline btn-lg">
+                    Save Draft
+                  </button>
+                </div>
+              </div>
+
+              <div className="deploy-card">
+                <h3 style={{fontSize: 20, fontWeight: 600, color: 'var(--text)', marginBottom: 20}}>
+                  Deployment Pipeline
+                </h3>
+                <div className="deployment-timeline">
+                  <div className="timeline-step complete">
+                    <div className="step-icon">✓</div>
+                    <div className="step-info">
+                      <div className="step-title">Build Configuration</div>
+                      <div className="step-desc">App details and assets configured</div>
+                    </div>
+                  </div>
+                  <div className="timeline-step active">
+                    <div className="step-icon">🔄</div>
+                    <div className="step-info">
+                      <div className="step-title">Code Signing</div>
+                      <div className="step-desc">Generating certificates and provisioning profiles</div>
+                    </div>
+                  </div>
+                  <div className="timeline-step">
+                    <div className="step-icon">📦</div>
+                    <div className="step-info">
+                      <div className="step-title">Build Binary</div>
+                      <div className="step-desc">Compile and package application</div>
+                    </div>
+                  </div>
+                  <div className="timeline-step">
+                    <div className="step-icon">🚀</div>
+                    <div className="step-info">
+                      <div className="step-title">Upload to Store</div>
+                      <div className="step-desc">Submit for review and publish</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<DeployPage/>);
+</script>
+</body>
+</html>

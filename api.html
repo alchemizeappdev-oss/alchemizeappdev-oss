@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>API Playground — Metallic.V1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+.api-layout { display:grid; grid-template-columns:230px 1fr; height:calc(100vh - var(--nav-h)); margin-top:var(--nav-h); }
+.api-body { display:grid; grid-template-columns:1fr 1fr; min-height:0; overflow:hidden; }
+.api-req { display:flex; flex-direction:column; border-right:1px solid var(--border); background:var(--bg-1); overflow:hidden; }
+.api-res { display:flex; flex-direction:column; background:var(--surface); overflow:hidden; }
+.api-head { padding:12px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.14em; color:var(--text-mute); }
+.url-bar { display:flex; gap:0; padding:14px 16px; border-bottom:1px solid var(--border); align-items:stretch; }
+.url-method { background:var(--surface-2); border:1px solid var(--border-2); color:var(--em-bright); font-family:var(--mono); font-size:11px; font-weight:700; padding:0 14px; border-radius:6px 0 0 6px; display:flex; align-items:center; letter-spacing:.06em; }
+.url-input { flex:1; background:var(--surface-2); border:1px solid var(--border-2); border-left:none; border-right:none; color:var(--text); padding:0 12px; font-family:var(--mono); font-size:12px; outline:none; }
+.url-send { background:var(--em); color:#04200f; border:none; border-radius:0 6px 6px 0; padding:0 20px; font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.08em; cursor:pointer; transition:opacity .15s; }
+.url-send:hover { opacity:.85; }
+.url-send:disabled { opacity:.4; cursor:not-allowed; }
+.api-scroll { flex:1; overflow:auto; padding:16px 18px; font-family:var(--mono); font-size:12px; line-height:1.75; }
+.param-row { display:flex; gap:8px; margin-bottom:8px; }
+.param-key { background:var(--surface-2); border:1px solid var(--border-2); border-radius:6px; padding:6px 10px; font-family:var(--mono); font-size:12px; color:var(--json-key,#60a5fa); width:120px; outline:none; }
+.param-val { flex:1; background:var(--surface-2); border:1px solid var(--border-2); border-radius:6px; padding:6px 10px; font-family:var(--mono); font-size:12px; color:var(--text); outline:none; }
+.tab-strip { display:flex; border-bottom:1px solid var(--border); }
+.tab-btn { padding:9px 14px; font-family:var(--mono); font-size:11px; color:var(--text-mute); cursor:pointer; border-bottom:2px solid transparent; transition:all .12s; }
+.tab-btn.on { color:var(--em-bright); border-bottom-color:var(--em-bright); }
+@media(max-width:900px) { .api-layout{grid-template-columns:1fr} .api-body{grid-template-columns:1fr} .api-res{display:none} }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="shared.jsx" data-presets="env,react"></script>
+<script type="text/babel" data-presets="env,react">
+const { useState, useRef } = React;
+
+const PRESET_BODY = `{
+  "model": "metallic-v1-core",
+  "mode": "analyst",
+  "memory": true,
+  "stream": false,
+  "max_tokens": 1024,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Summarize Q2 burn vs runway"
+    }
+  ],
+  "context": {
+    "sources": ["finance.notion", "stripe.live"]
+  }
+}`;
+
+const PRESET_RES = `{
+  "id": "msg_01HJ7K4M9N2P3Q8R",
+  "model": "metallic-v1-core",
+  "mode": "analyst",
+  "memory_recalled": 12,
+  "content": [
+    {
+      "type": "text",
+      "text": "Q2 burn averaged $182K/mo against $4.1M runway — ~22 months remaining at current pace. Stripe MRR up 18% MoM. If growth holds, you cross default alive at month 19."
+    }
+  ],
+  "usage": {
+    "input_tokens": 412,
+    "output_tokens": 1435,
+    "cache_read_tokens": 280
+  },
+  "latency_ms": 142,
+  "stop_reason": "end_turn"
+}`;
+
+const ENDPOINTS_LIST = [
+  { method:"POST", path:"/v1/messages",         label:"Send message"       },
+  { method:"GET",  path:"/v1/memory/recall",    label:"Recall memory"      },
+  { method:"POST", path:"/v1/memory/store",     label:"Store to memory"    },
+  { method:"POST", path:"/v1/modes/switch",     label:"Switch mode"        },
+  { method:"GET",  path:"/v1/agents",           label:"List agents"        },
+  { method:"POST", path:"/v1/agents",           label:"Create agent"       },
+  { method:"GET",  path:"/v1/snapshots",        label:"List snapshots"     },
+];
+
+function ApiPage() {
+  const [tab, setTab] = useState("body");
+  const [selEp, setSelEp] = useState(0);
+  const [body, setBody] = useState(PRESET_BODY);
+  const [response, setResponse] = useState(PRESET_RES);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState({ code:200, ms:142 });
+
+  const send = async () => {
+    setBusy(true);
+    setResponse("");
+    await new Promise(r=>setTimeout(r,600));
+    setResponse(PRESET_RES);
+    setStatus({ code:200, ms:142 });
+    setBusy(false);
+  };
+
+  const ep = ENDPOINTS_LIST[selEp];
+
+  return (
+    <>
+      <TopNav active="api.html"/>
+      <div className="api-layout">
+        <AppSidebar active="api.html"/>
+        <div style={{display:"flex",flexDirection:"column",overflow:"hidden"}}>
+          {/* Content header */}
+          <div className="content-header">
+            <div className="breadcrumb">API PLAYGROUND <span className="sep">/</span> <b>{ep.path}</b></div>
+            <div className="header-actions">
+              <button className="tiny-btn">History</button>
+              <button className="tiny-btn em">+ Save</button>
+            </div>
+          </div>
+
+          <div className="api-body">
+            {/* Request */}
+            <div className="api-req">
+              <div className="api-head">
+                Request
+                <div style={{marginLeft:"auto",display:"flex",gap:6}}>
+                  <button className="tiny-btn">cURL</button>
+                  <button className="tiny-btn">Python</button>
+                  <button className="tiny-btn on em">TypeScript</button>
+                </div>
+              </div>
+              <div className="url-bar">
+                <div className="url-method">{ep.method}</div>
+                <input className="url-input" value={`https://api.metallicv1.com${ep.path}`} readOnly/>
+                <button className="url-send" onClick={send} disabled={busy}>
+                  {busy ? "..." : "SEND"}
+                </button>
+              </div>
+
+              {/* Endpoint list */}
+              <div style={{borderBottom:"1px solid var(--border)",overflowX:"auto"}}>
+                <div style={{display:"flex",gap:0,padding:"0 16px"}}>
+                  {ENDPOINTS_LIST.map((e,i)=>(
+                    <button key={i} onClick={()=>setSelEp(i)}
+                      style={{padding:"8px 12px",fontFamily:"var(--mono)",fontSize:10,whiteSpace:"nowrap",color:selEp===i?"var(--em-bright)":"var(--text-mute)",background:"none",border:"none",borderBottom:`2px solid ${selEp===i?"var(--em-bright)":"transparent"}`,cursor:"pointer",transition:"all .12s"}}>
+                      {e.method} {e.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="tab-strip">
+                {["body","headers","auth"].map(t=>(
+                  <div key={t} className={"tab-btn"+(tab===t?" on":"")} onClick={()=>setTab(t)}>
+                    {t.charAt(0).toUpperCase()+t.slice(1)}
+                  </div>
+                ))}
+              </div>
+
+              <div className="api-scroll">
+                {tab === "body" && (
+                  <textarea value={body} onChange={e=>setBody(e.target.value)}
+                    style={{width:"100%",height:"100%",background:"transparent",border:"none",outline:"none",color:"var(--em-bright)",fontFamily:"var(--mono)",fontSize:12,lineHeight:1.75,resize:"none"}}/>
+                )}
+                {tab === "headers" && (
+                  <div>
+                    {[["Authorization","Bearer $METALLIC_KEY"],["Content-Type","application/json"],["X-Node","auto"]].map(([k,v])=>(
+                      <div key={k} className="param-row">
+                        <input className="param-key" defaultValue={k}/>
+                        <input className="param-val" defaultValue={v}/>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {tab === "auth" && (
+                  <div>
+                    <div style={{fontFamily:"var(--mono)",fontSize:11,color:"var(--text-mute)",marginBottom:12}}>API Key</div>
+                    <input className="param-val" style={{width:"100%"}} placeholder="mv1_sk_live_…" type="password"/>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Response */}
+            <div className="api-res">
+              <div className="api-head">
+                Response
+                {response && (
+                  <span style={{color:"var(--em-bright)",marginLeft:4}}>· {status.code} OK</span>
+                )}
+                {response && (
+                  <span style={{marginLeft:8,color:"var(--text-mute)"}}>· {status.ms}ms</span>
+                )}
+                <button className="tiny-btn" style={{marginLeft:"auto"}} onClick={()=>response&&navigator.clipboard?.writeText(response)}>Copy</button>
+              </div>
+              <div className="api-scroll">
+                {busy
+                  ? <span className="thinking"><span/><span/><span/></span>
+                  : response
+                    ? <pre style={{margin:0,color:"var(--em-bright)",fontFamily:"var(--mono)",fontSize:12,lineHeight:1.75}}>{response}</pre>
+                    : <div style={{color:"var(--text-mute)",fontFamily:"var(--mono)",fontSize:12}}>Hit Send to see a response.</div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<ApiPage/>);
+</script>
+</body>
+</html>
