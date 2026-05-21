@@ -30,7 +30,7 @@ npm run security:audit
 
 ## Deployment
 
-The GitHub Pages workflow builds with Vite and publishes `dist/` from the `main` branch. Enable Pages in the repository settings with GitHub Actions as the source.
+This repository is intended to stay private. Do not enable GitHub Pages for MV1 unless the deployment is intentionally public or you have moved the app behind a private hosting layer.
 
 ## Security
 
