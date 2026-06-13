@@ -13,7 +13,7 @@
     "security:audit": "npm audit --audit-level=moderate"
   },
   "devDependencies": {
-    "vite": "^7.1.0"
+    "vite": "^8.0.16"
   },
   "engines": {
     "node": ">=20.19.0"
